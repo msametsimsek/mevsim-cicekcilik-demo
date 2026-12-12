@@ -1,0 +1,59 @@
+/* Contact page only. Uses storefront theme tokens, without changing shared components. */
+.mc-page .mc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 3vw, 36px);
+  margin-top: 12px;
+}
+.mc-page .mc-left, .mc-page .mc-details { display: grid; min-width: 0; gap: 16px; }
+.mc-page .mc-left { gap: 24px; }
+.mc-page .mc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.mc-page .mc-location { overflow: hidden; }
+.mc-page .mc-location iframe { display: block; width: 100%; height: clamp(250px, 29vw, 360px); border: 0; background: var(--sunken); }
+.mc-page .mc-location-body { display: flex; gap: 14px; align-items: flex-start; padding: 20px; }
+.mc-page .mc-location-copy { min-width: 0; flex: 1; }
+.mc-page .mc-icon { width: 40px; height: 40px; flex: 0 0 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--sunken); color: var(--brand); }
+.mc-page .mc-kicker { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .13em; line-height: 1.5; margin: 0 0 5px; }
+.mc-page .mc-location h2, .mc-page .mc-details h2 { color: var(--brand); font: 600 19px/1.35 var(--font-body); margin: 0; }
+.mc-page .mc-address { font-size: 14px; color: var(--muted); margin: 7px 0 11px; overflow-wrap: anywhere; }
+.mc-page .mc-map-link { display: inline-flex; align-items: center; gap: 6px; color: var(--brand); font-size: 13px; font-weight: 600; min-height: 44px; text-decoration: none; }
+.mc-page .mc-map-link:hover { text-decoration: underline; }
+.mc-page .mc-map-link svg { flex-shrink: 0; }
+.mc-page .mc-phones { padding: 0 15px; }
+.mc-page .mc-contact-link { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 0; text-decoration: none; color: var(--ink); }
+.mc-page .mc-contact-link + .mc-contact-link { border-top: 1px solid var(--line); }
+.mc-page .mc-contact-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.mc-page .mc-contact-copy > span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.mc-page .mc-contact-copy strong { color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.mc-page .mc-link-arrow, .mc-page .mc-social-top > svg { color: var(--muted); flex-shrink: 0; }
+.mc-page .mc-contact-link:hover strong, .mc-page .mc-social-link:hover strong { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.mc-page .mc-social-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mc-page .mc-social-link { display: grid; align-content: start; gap: 12px; padding: 16px; text-decoration: none; }
+.mc-page .mc-social-link:hover { border-color: var(--brand); }
+.mc-page .mc-social-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mc-page .mc-form-card { padding: clamp(20px, 3vw, 30px); }
+.mc-page .mc-form-heading { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.mc-page .mc-form-heading h2 { font-family: var(--font-display); font-size: clamp(25px, 3vw, 34px); color: var(--brand); line-height: 1.2; margin: 5px 0 10px; }
+.mc-page .mc-form-heading > p:last-child { color: var(--muted); font-size: 14px; margin: 0; }
+.mc-page .mc-form { gap: 16px; }
+.mc-page .mc-form label { font-size: 13px; font-weight: 500; }
+.mc-page .mc-form input, .mc-page .mc-form textarea, .mc-page .mc-form select { font-size: 15px; font-weight: 400; min-height: 48px; }
+.mc-page .mc-form textarea { resize: vertical; min-height: 120px; }
+.mc-page .mc-form input::placeholder, .mc-page .mc-form textarea::placeholder { color: var(--muted); opacity: .85; }
+.mc-page .mc-form button { min-height: 48px; }
+.mc-page .mc-form .demo-label { margin: 0; }
+.mc-page .mc-form-status:empty { display: none; }
+.mc-page .mc-form-status:not(:empty) { margin: 0; padding: 12px; color: var(--brand); background: var(--sunken); border-radius: 8px; font-size: 13px; }
+@media (max-width: 767px) {
+  .mc-page .mc-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 8px; }
+  .mc-page .mc-location iframe { height: 260px; }
+  .mc-page .mc-location-body { padding: 16px; gap: 12px; }
+  .mc-page .mc-form-card { padding: 18px; }
+  .mc-page .mc-form input, .mc-page .mc-form textarea, .mc-page .mc-form select { font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .mc-page .mc-social-grid { grid-template-columns: minmax(0, 1fr); }
+  .mc-page .mc-social-link { padding: 14px; gap: 8px; }
+  .mc-page .mc-location iframe { height: 235px; }
+}
