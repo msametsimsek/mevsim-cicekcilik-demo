@@ -11,11 +11,11 @@ function sortDraft(value?:number){
   return String(value);
 }
 function OrderAndActive<T extends Orderable>({draft,patch}:FieldProps<T>){
-  return <><label>Sıra<input required type="number" step="1" value={draft.sortOrder} onChange={e=>patch({sortOrder:e.target.value} as Partial<T>)}/></label><div className="ad-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked} as Partial<T>)}/>Aktif</label></div></>;
+  return <><label>Sıra<input required type="number" step="1" value={draft.sortOrder} onChange={e=>patch({sortOrder:e.target.value} as Partial<T>)}/></label><div className="mvs-admin-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked} as Partial<T>)}/>Aktif</label></div></>;
 }
 type AnnouncementDraft=Orderable&{text:string};
 function AnnouncementFields({draft,patch}:FieldProps<AnnouncementDraft>){
-  return <><label className="ad-full">Duyuru metni<input required value={draft.text} onChange={e=>patch({text:e.target.value})}/></label><OrderAndActive draft={draft} patch={patch}/><div className="ad-full ad-announcement-preview">{draft.text||'Duyuru önizlemesi'}</div></>;
+  return <><label className="mvs-admin-full">Duyuru metni<input required value={draft.text} onChange={e=>patch({text:e.target.value})}/></label><OrderAndActive draft={draft} patch={patch}/><div className="mvs-admin-full mvs-admin-announcement-preview">{draft.text||'Duyuru önizlemesi'}</div></>;
 }
 const announcementConfig:CrudConfig<AnnouncementDto,AnnouncementDraft,CreateMevsimAnnouncementCommand>={
   title:'Üst duyuru bandı',description:'Aktif duyuruları ve gösterim sırasını yönetin.',singular:'Duyuru',addLabel:'Duyuru ekle',empty:'Henüz duyuru yok.',api:announcements,
@@ -42,15 +42,15 @@ function CampaignFields({draft,patch}:FieldProps<CampaignDraft>){
   return <>
     <label>Başlık<input required value={draft.title} onChange={e=>patch({title:e.target.value})}/></label>
     <label>Gösterim yeri<select aria-label="Gösterim yeri" value={draft.placement} onChange={e=>patch({placement:e.target.value as MevsimCampaignPlacement})}><option value="Banner">Ana sayfa banner</option><option value="Popup">Popup</option></select></label>
-    <label className="ad-full">Kampanya metni<textarea rows={3} value={draft.description} onChange={e=>patch({description:e.target.value})}/></label>
+    <label className="mvs-admin-full">Kampanya metni<textarea rows={3} value={draft.description} onChange={e=>patch({description:e.target.value})}/></label>
     <label>Buton metni<input value={draft.buttonText} onChange={e=>patch({buttonText:e.target.value})}/></label>
-    <label>Buton hedefi<input placeholder="/cicekler" list="ad-campaign-destinations" value={draft.buttonUrl} onChange={e=>patch({buttonUrl:e.target.value})}/></label>
-    <datalist id="ad-campaign-destinations"><option value="/cicekler"/><option value="/iletisim"/><option value="/"/></datalist>
+    <label>Buton hedefi<input placeholder="/cicekler" list="mvs-admin-campaign-destinations" value={draft.buttonUrl} onChange={e=>patch({buttonUrl:e.target.value})}/></label>
+    <datalist id="mvs-admin-campaign-destinations"><option value="/cicekler"/><option value="/iletisim"/><option value="/"/></datalist>
     <label>Başlangıç (Türkiye saati)<input type="datetime-local" value={draft.startsAt} onChange={e=>patch({startsAt:e.target.value})}/></label>
     <label>Bitiş (Türkiye saati)<input type="datetime-local" value={draft.endsAt} onChange={e=>patch({endsAt:e.target.value})}/></label>
     <OrderAndActive draft={draft} patch={patch}/>
-    <label className="ad-full">Görsel adresi<input type="url" value={draft.imageUrl} placeholder="https://…" onChange={e=>patch({imageUrl:e.target.value})}/></label>
-    <div className="ad-full ad-campaign-preview">{src&&<img className="ad-live-campaign-img" src={src} alt="Kampanya görseli" referrerPolicy="no-referrer"/>}<small>{draft.placement==='Popup'?'POPUP':'KAMPANYA'}</small><strong>{draft.title||'Kampanya başlığı'}</strong><p>{draft.description||'Kampanya açıklaması'}</p>{draft.buttonUrl&&draft.buttonText&&<span>{draft.buttonText}</span>}</div>
+    <label className="mvs-admin-full">Görsel adresi<input type="url" value={draft.imageUrl} placeholder="https://…" onChange={e=>patch({imageUrl:e.target.value})}/></label>
+    <div className="mvs-admin-full mvs-admin-campaign-preview">{src&&<img className="mvs-admin-live-campaign-img" src={src} alt="Kampanya görseli" referrerPolicy="no-referrer"/>}<small>{draft.placement==='Popup'?'POPUP':'KAMPANYA'}</small><strong>{draft.title||'Kampanya başlığı'}</strong><p>{draft.description||'Kampanya açıklaması'}</p>{draft.buttonUrl&&draft.buttonText&&<span>{draft.buttonText}</span>}</div>
   </>;
 }
 const campaignConfig:CrudConfig<CampaignDto,CampaignDraft,CreateMevsimCampaignCommand>={
@@ -73,5 +73,5 @@ const campaignConfig:CrudConfig<CampaignDto,CampaignDraft,CreateMevsimCampaignCo
   Fields:CampaignFields,setImage:(d,url)=>({...d,imageUrl:url}),
 };
 export function ContentPage(){
-  return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/><p className="ad-muted">Aktif duyuru ve kampanyalar, yayın ayarlarına göre müşteri mağazasında gösterilir.</p><CrudSection config={announcementConfig}/><CrudSection config={campaignConfig}/></>;
+  return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/><p className="mvs-admin-muted">Aktif duyuru ve kampanyalar, yayın ayarlarına göre müşteri mağazasında gösterilir.</p><CrudSection config={announcementConfig}/><CrudSection config={campaignConfig}/></>;
 }

@@ -14,12 +14,12 @@ function orderDraft(value?: number) {
   return String(value);
 }
 function orderFields<T extends Ordered>({draft,patch}:FieldProps<T>) {
-  return <><label>Sıra<input required type="number" step="1" value={draft.sortOrder} onChange={e=>patch({sortOrder:e.target.value} as Partial<T>)}/></label><div className="ad-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked} as Partial<T>)}/>Aktif</label></div></>;
+  return <><label>Sıra<input required type="number" step="1" value={draft.sortOrder} onChange={e=>patch({sortOrder:e.target.value} as Partial<T>)}/></label><div className="mvs-admin-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked} as Partial<T>)}/>Aktif</label></div></>;
 }
 
 type BankDraft = Ordered & { bankName:string; accountName:string; iban:string; verified:boolean };
 function BankFields({draft,patch}:FieldProps<BankDraft>) {
-  return <><label>Banka adı<input required value={draft.bankName} onChange={e=>patch({bankName:e.target.value,verified:false})}/></label><label>Hesap sahibi<input required value={draft.accountName} onChange={e=>patch({accountName:e.target.value,verified:false})}/></label><label className="ad-full">IBAN<input required value={draft.iban} placeholder="TR…" autoComplete="off" spellCheck={false} onChange={e=>patch({iban:e.target.value,verified:false})}/></label>{orderFields({draft,patch})}<div className="ad-checks ad-full"><label><input type="checkbox" required checked={draft.verified} onChange={e=>patch({verified:e.target.checked})}/>Banka ve hesap bilgilerini doğruladım.</label></div></>;
+  return <><label>Banka adı<input required value={draft.bankName} onChange={e=>patch({bankName:e.target.value,verified:false})}/></label><label>Hesap sahibi<input required value={draft.accountName} onChange={e=>patch({accountName:e.target.value,verified:false})}/></label><label className="mvs-admin-full">IBAN<input required value={draft.iban} placeholder="TR…" autoComplete="off" spellCheck={false} onChange={e=>patch({iban:e.target.value,verified:false})}/></label>{orderFields({draft,patch})}<div className="mvs-admin-checks mvs-admin-full"><label><input type="checkbox" required checked={draft.verified} onChange={e=>patch({verified:e.target.checked})}/>Banka ve hesap bilgilerini doğruladım.</label></div></>;
 }
 const bankConfig:CrudConfig<BankAccountDto,BankDraft,CreateMevsimBankAccountCommand>={
   title:'Banka hesapları',description:'Gerçek havale hesaplarını ekleyin ve yönetin. Aktif hesaplar sipariş sırasında müşterilere sunulur.',
@@ -54,7 +54,7 @@ function normalizeTime(value:unknown) {
   return value.slice(0,5);
 }
 function SlotFields({draft,patch}:FieldProps<SlotDraft>){
-  return <><label>Başlangıç saati<input type="time" required value={draft.startTime} onChange={e=>patch({startTime:e.target.value})}/></label><label>Bitiş saati<input type="time" required value={draft.endTime} onChange={e=>patch({endTime:e.target.value})}/></label><div className="ad-checks ad-full"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked})}/>Aktif</label></div></>;
+  return <><label>Başlangıç saati<input type="time" required value={draft.startTime} onChange={e=>patch({startTime:e.target.value})}/></label><label>Bitiş saati<input type="time" required value={draft.endTime} onChange={e=>patch({endTime:e.target.value})}/></label><div className="mvs-admin-checks mvs-admin-full"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked})}/>Aktif</label></div></>;
 }
 const slotConfig:CrudConfig<DeliverySlotDto,SlotDraft,CreateMevsimDeliverySlotCommand>={
   title:'Teslimat saat aralıkları',description:'Çakışan saat aralıkları sunucu tarafından reddedilir.',singular:'Saat aralığı',addLabel:'Saat aralığı ekle',empty:'Henüz saat aralığı yok.',api:slots,
@@ -77,19 +77,19 @@ function SettingsForm({initial,onSaved,onReload}:{initial:Required<DeliverySetti
       await saveDeliverySettings(command);
     },onSaved);
   }
-  return <form className="ad-content-card" onSubmit={submit}><fieldset className="ad-form-grid ad-live-fieldset" disabled={write.busy||write.uncertain}>
-    <div className="ad-checks ad-full"><label><input type="checkbox" checked={draft.deliveryEnabled} onChange={e=>patch({deliveryEnabled:e.target.checked})}/>Adrese teslimat</label><label><input type="checkbox" checked={draft.pickupEnabled} onChange={e=>patch({pickupEnabled:e.target.checked})}/>Mağazadan teslim alma</label></div>
-    {!draft.deliveryEnabled&&!draft.pickupEnabled&&<p className="ad-full auth-notice">Her iki teslimat yöntemi kapalı. Yeni API siparişlerinde teslimat seçilemeyebilir.</p>}
-    <div className="ad-checks ad-full"><label><input type="checkbox" checked={draft.freeDeliveryEnabled} onChange={e=>patch({freeDeliveryEnabled:e.target.checked})}/>Ücretsiz teslimat etkin</label></div>
+  return <form className="mvs-admin-content-card" onSubmit={submit}><fieldset className="mvs-admin-form-grid mvs-admin-live-fieldset" disabled={write.busy||write.uncertain}>
+    <div className="mvs-admin-checks mvs-admin-full"><label><input type="checkbox" checked={draft.deliveryEnabled} onChange={e=>patch({deliveryEnabled:e.target.checked})}/>Adrese teslimat</label><label><input type="checkbox" checked={draft.pickupEnabled} onChange={e=>patch({pickupEnabled:e.target.checked})}/>Mağazadan teslim alma</label></div>
+    {!draft.deliveryEnabled&&!draft.pickupEnabled&&<p className="mvs-admin-full auth-notice">Her iki teslimat yöntemi kapalı. Yeni API siparişlerinde teslimat seçilemeyebilir.</p>}
+    <div className="mvs-admin-checks mvs-admin-full"><label><input type="checkbox" checked={draft.freeDeliveryEnabled} onChange={e=>patch({freeDeliveryEnabled:e.target.checked})}/>Ücretsiz teslimat etkin</label></div>
     <label>Ücretsiz teslimat eşiği (TL)<input inputMode="decimal" required value={draft.freeDeliveryThreshold} onChange={e=>patch({freeDeliveryThreshold:e.target.value})}/></label>
     <label>En az hazırlık süresi (dakika)<input type="number" min="0" step="1" required value={draft.minLeadMinutes} onChange={e=>patch({minLeadMinutes:e.target.value})}/></label>
     <label>En fazla ileri tarih (gün)<input type="number" min="0" step="1" required value={draft.maxDaysAhead} onChange={e=>patch({maxDaysAhead:e.target.value})}/></label>
-  </fieldset>{write.error&&<p className="auth-error" role="alert">{write.error}</p>}<div className="ad-actions"><button type="submit" className="ad-button" disabled={write.busy||write.uncertain}>{write.busy?'Kaydediliyor…':'Ayarları kaydet'}</button><button type="button" className="ad-button secondary" disabled={write.busy} onClick={onReload}>Sunucudan yenile</button></div></form>;
+  </fieldset>{write.error&&<p className="auth-error" role="alert">{write.error}</p>}<div className="mvs-admin-actions"><button type="submit" className="mvs-admin-button" disabled={write.busy||write.uncertain}>{write.busy?'Kaydediliyor…':'Ayarları kaydet'}</button><button type="button" className="mvs-admin-button secondary" disabled={write.busy} onClick={onReload}>Sunucudan yenile</button></div></form>;
 }
 function GeneralDelivery(){
   const r=useRead(getDeliverySettings);
   const [notice,setNotice]=useState('');
-  return <section className="ad-panel ad-section"><h2>Genel teslimat ayarları</h2>{notice&&<Notice>{notice}</Notice>}{r.error?<ReadError text={r.error} retry={r.reload}/>:r.loading||!r.data?<Loading/>:<SettingsForm initial={r.data} onSaved={()=>{setNotice('Teslimat ayarları kaydedildi.');r.reload();}} onReload={()=>{setNotice('');r.reload();}}/>}</section>;
+  return <section className="mvs-admin-panel mvs-admin-section"><h2>Genel teslimat ayarları</h2>{notice&&<Notice>{notice}</Notice>}{r.error?<ReadError text={r.error} retry={r.reload}/>:r.loading||!r.data?<Loading/>:<SettingsForm initial={r.data} onSaved={()=>{setNotice('Teslimat ayarları kaydedildi.');r.reload();}} onReload={()=>{setNotice('');r.reload();}}/>}</section>;
 }
 export function DeliverySettings(){
   return <><Head title="Teslimat" desc="Teslimat yöntemlerini, bölgeleri, ücretleri ve saat aralıklarını yönetin."/><GeneralDelivery/><CrudSection config={zoneConfig}/><CrudSection config={slotConfig}/></>;
