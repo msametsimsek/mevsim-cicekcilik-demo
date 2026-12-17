@@ -21,7 +21,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 const user = { id: 1, name: 'Test', roles: ['admin'], isActive: true };
 const category = { id: 21, name: 'Test kategori', slug: 'test-kategori', imageUrl: null, sortOrder: 2, isActive: true, productCount: 1 };
 const product = { id: 17, name: 'Test ürün', slug: 'test-urun', description: 'Açıklama', shortDescription: 'Özet',
-  imageUrl: 'https://example.invalid/flower.webp', imageAlt: 'Önizleme', categoryIds: [21], color: 'Kırmızı',
+  imageUrl: 'https://statik.megriva.com/files/test-flower.webp', imageAlt: 'Önizleme', categoryIds: [21], color: 'Kırmızı',
   sortOrder: 4, isActive: true, isFeatured: true, variants: [
     { id: 101, name: 'Orta', price: 125025, sortOrder: 0, isActive: true },
     { id: 102, name: 'Büyük', price: 160000, sortOrder: 1, isActive: false },
@@ -61,7 +61,7 @@ async function main() {
       assert.equal(headers.has('Content-Type'), false, 'Browser must supply multipart boundary');
       assert.deepEqual([...body.keys()], ['File']);
       assert.equal(body.get('File').name, 'test.webp');
-      return json({ id: 31, url: 'https://example.invalid/upload.webp', fileName: 'test.webp', contentType: 'image/webp', size: 4 });
+      return json({ id: 31, url: 'https://statik.megriva.com/files/test-upload.webp', fileName: 'test.webp', contentType: 'image/webp', size: 4 });
     }
     throw new Error('Unexpected request ' + path);
   };
@@ -111,12 +111,12 @@ async function main() {
   assert.throws(() => api.imageUrl('javascript:alert(1)'), /HTTP/);
   console.log('PASS: draft safety, field validation and exact decimal handling');
   const image = new File(['mock'], 'test.webp', { type: 'image/webp' });
-  assert.equal(await api.uploadImage(image), 'https://example.invalid/upload.webp');
+  assert.equal(await api.uploadImage(image), 'https://statik.megriva.com/files/test-upload.webp');
   const afterUpload = calls.length;
   for (const f of [new File(['x'], 'bad.exe', { type: 'application/octet-stream' }), new File([], 'empty.png', { type: 'image/png' }), new File([new Uint8Array(api.IMAGE_LIMIT + 1)], 'big.webp', { type: 'image/webp' })]) await assert.rejects(() => api.uploadImage(f));
   assert.equal(calls.length, afterUpload);
-  await api.saveProduct({ ...c, imageUrl: 'https://example.invalid/upload.webp' }, 17);
-  assert.equal(last().body.imageUrl, 'https://example.invalid/upload.webp');
+  await api.saveProduct({ ...c, imageUrl: 'https://statik.megriva.com/files/test-upload.webp' }, 17);
+  assert.equal(last().body.imageUrl, 'https://statik.megriva.com/files/test-upload.webp');
   console.log('PASS: generated multipart File field, size/type checks, URL mapping');
   failure = { path: '/Admin/Product/GetList', body: { items: null } };
   await assert.rejects(() => api.listProducts({}), /sayfalama/);
@@ -127,6 +127,8 @@ async function main() {
   failure = { path: '/Admin/Product/Add', status: 401, body: { Detail: 'Yetki yok' } };
   let before = calls.length;
   await assert.rejects(() => api.saveProduct(c), /Yetki yok/); assert.equal(calls.length, before + 1);
+  assert.equal(auth.getUser(),null);
+  failure=null; await auth.login({email:'test@example.invalid',password:'mock-only'});
   failure = { path: '/Admin/Product/Add', network: true };
   before = calls.length;
   await assert.rejects(() => api.saveProduct(c), e => api.isUncertain(e)); assert.equal(calls.length, before + 1);

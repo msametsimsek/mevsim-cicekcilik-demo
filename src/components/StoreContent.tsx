@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, X } from 'lucide-react';
 import { announcements, campaigns, safeImage } from '../api/storeApi';
+import { safeExternalUrl } from '../api/urlSafety';
 import { useStoreRequest } from '../api/useStoreRequest';
 import type { CampaignDto } from '../api/generated/models';
 export function AnnouncementBar() {
@@ -33,7 +34,7 @@ function CampaignLink({ campaign, onClick, className }: { campaign: CampaignDto;
   if (!href || !campaign.buttonText?.trim()) return null;
   const content = <>{campaign.buttonText}<ArrowUpRight size={16}/></>;
   if (href.startsWith('/') && !href.startsWith('//') && !href.includes('\\')) return <Link className={className} to={href} onClick={onClick}>{content}</Link>;
-  const external = safeImage(href);
+  const external = safeExternalUrl(href);
   return external ? <a className={className} href={external} rel="noopener noreferrer" target="_blank" onClick={onClick}>{content}</a> : null;
 }
 function CampaignPopup({ campaign }: { campaign: CampaignDto }) {
@@ -46,7 +47,7 @@ function CampaignPopup({ campaign }: { campaign: CampaignDto }) {
   if (dismissed) return null;
   return <dialog ref={dialog} className="store-campaign-popup" aria-labelledby="campaign-title" onCancel={e => { e.preventDefault(); dismiss(); }} onClick={e => { if (e.target === e.currentTarget) dismiss(); }}>
     <div className="store-campaign-body"><button type="button" className="store-campaign-close" aria-label="Kampanyayı kapat" onClick={dismiss}><X size={21}/></button>
-      {image && <img className="store-campaign-image" src={image} alt="" onError={e => { e.currentTarget.hidden = true; }}/>}
+      {image && <img className="store-campaign-image" src={image} alt="" referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true; }}/>}
       <p className="eyebrow">MEVSİM ÇİÇEK · KAMPANYA</p><h2 id="campaign-title">{campaign.title}</h2><p>{campaign.description}</p><CampaignLink campaign={campaign} onClick={dismiss} className="btn btn-brand"/>
     </div>
   </dialog>;
@@ -56,7 +57,7 @@ export function HomeCampaigns() {
   const popups = useStoreRequest('popups', signal => campaigns('Popup', signal));
   const popup = popups.data?.[0];
   return <>{(banners.data ?? []).map(c => <section key={c.id} className="wrap campaign-strip">
-    {safeImage(c.imageUrl) && <img className="store-banner-image" src={safeImage(c.imageUrl)} alt="" onError={e => { e.currentTarget.hidden = true; }}/>}
+    {safeImage(c.imageUrl) && <img className="store-banner-image" src={safeImage(c.imageUrl)} alt="" referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true; }}/>}
     <div><p className="eyebrow">DUYURU</p><strong>{c.title}</strong><p>{c.description}</p></div><CampaignLink campaign={c} className="btn btn-outline"/>
   </section>)}{popup && <CampaignPopup key={`${popup.id}-${popup.revision}`} campaign={popup}/>}</>;
 }

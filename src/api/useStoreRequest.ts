@@ -11,13 +11,14 @@ export function useStoreRequest<T>(key: string | null, load: (signal: AbortSigna
   useEffect(() => {
     if (key === null) return;
     const controller = new AbortController();
+    const loadCurrent = requested.current;
     let alive = true;
     let timeout: ReturnType<typeof setTimeout>;
     setResult({ key: requestKey, loading: true });
     const timer = setTimeout(async () => {
       timeout = setTimeout(() => controller.abort(new DOMException('Timeout', 'TimeoutError')), 15000);
       try {
-        const data = await requested.current(controller.signal);
+        const data = await loadCurrent(controller.signal);
         if (alive) setResult({ key: requestKey, data, loading: false });
       } catch (error) {
         if (alive) setResult({ key: requestKey, error: describeError(error), loading: false });

@@ -6,7 +6,7 @@ export class ApiError extends Error {
 }
 
 function errorMessage(status: number, data: unknown): string {
-  if (data && typeof data === 'object') {
+  if (status < 500 && data && typeof data === 'object') {
     const body = data as Record<string, unknown>;
     const failures = body.Failures ?? body.failures;
     if (Array.isArray(failures)) {

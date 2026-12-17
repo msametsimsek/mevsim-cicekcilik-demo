@@ -8,6 +8,7 @@ import { useStoreRequest } from '../api/useStoreRequest';
 import { describeError } from '../api/response';
 import { StoreImage, StoreState } from './StoreState';
 import { beginOrder, clearOrderReview, getReceipt, retryOrder, useOrderFlow } from './orderFlow';
+import { PrivacyNoticeLink } from '../privacy/PrivacyPages';
 
 const turkeyToday = () => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
@@ -147,6 +148,7 @@ export function CartCheckout() {
         <div className="cart-line__actions"><div className="stepper"><button type="button" className="stepper__btn" aria-label="Adet azalt" disabled={locked || i.qty === 1} onClick={() => editCart(items.map(x => x.id === i.id ? { ...x, qty: x.qty - 1 } : x))}>−</button><input aria-label="Adet" readOnly value={i.qty}/><button type="button" className="stepper__btn" aria-label="Adet artır" disabled={locked || i.qty === 20} onClick={() => editCart(items.map(x => x.id === i.id ? { ...x, qty: x.qty + 1 } : x))}>+</button></div><button type="button" className="cart-line__remove" disabled={locked} onClick={() => editCart(items.filter(x => x.id !== i.id))}>Kaldır</button></div>
       </li>)}</ul><p className="store-muted">Buradaki tutarlar sepete ekleme anındaki fiyatlardır. Kesin fiyat sunucudan gelen sipariş özetinde gösterilir.</p></section>
       <fieldset className="cart__step" disabled={locked}><legend>Teslimat yöntemi</legend>
+        <PrivacyNoticeLink context="order"/>
         <StoreState loading={settingsResult.loading} error={settingsResult.error} retry={settingsResult.retry} empty={settings && !mode ? 'Şu anda sipariş kabul edilmiyor.' : undefined}/>
         <div className="cart__modes">{settings?.deliveryEnabled && <label className="mode"><input type="radio" name="method" checked={delivery} onChange={() => { setMode('Delivery'); setSlot(''); }}/><span><strong>Adrese teslim</strong><small>Bölgeye göre ücret</small></span></label>}{settings?.pickupEnabled && <label className="mode"><input type="radio" name="method" checked={mode === 'Pickup'} onChange={() => { setMode('Pickup'); setSlot(''); }}/><span><strong>Mağazadan teslim</strong><small>Mağazadan alın</small></span></label>}</div>
         {delivery && <><StoreState loading={zoneResult.loading} error={zoneResult.error} retry={zoneResult.retry} empty={zoneResult.data?.length === 0 ? 'Teslimat bölgesi bulunmuyor.' : undefined}/>

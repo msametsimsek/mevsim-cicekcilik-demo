@@ -27,9 +27,9 @@ Yeni endpoint veya elle yazılmış fetch yoktur. Kullanıcı/ürün/kategori ve
 - Admin ekranlarından demo modülü banner'ı ve demo reset işlemi kaldırıldı. Mağaza/checkout/blog public ekranlarının servis entegrasyonu ayrı aşamadır; admin'de kaydedilen gerçek kayıtlar demo mağazaya henüz yansımaz. Kullanıcı, audit log, dosya kütüphanesi ve blog yönetim modülleri bu patch kapsamında değildir.
 
 ## Oturum ve GitHub Pages
-Yönetim panelinin giriş kontrolü login + Auth/Detail başarısı gerektirir. JS belleği dışında token saklanmaz. Korunan route'lar ayrıca panel bileşeninde anonim kullanıcıyı reddeder.
-- Yeni tarayıcı, yeni sekme ve tam sayfa yenileme giriş ekranına gider.
-- Mağazaya dön bağlantısı yeni bir sayfa yüklemesi başlatır; yönetim belleği sıfırlanır, sunucu refresh token iptali mümkün olduğunda yapılır. Browser back/forward cache dönüşünde de tekrar kimlik doğrulama istenir.
+Yönetim panelinin giriş kontrolü login + Auth/Detail başarısı gerektirir. Access/refresh token ve bitiş tarihi yalnızca yönetici sekmesinin sessionStorage alanında saklanır; her yenilemede Auth/Detail ile sunucu doğrulaması yapılır. Korunan route'lar ayrıca panel bileşeninde anonim kullanıcıyı reddeder.
+- Yeni bağımsız tarayıcı/sekme giriş ekranına gider; mevcut sekmedeki tam sayfa yenileme doğrulanmış oturumu korur.
+- Mağazaya dön bağlantısı yeni bir sayfa yüklemesi başlatır; yönetim belleği sıfırlanır, sunucu refresh token iptali mümkün olduğunda yapılır. Mağazadan geri dönüşte tekrar giriş istenir.
 - Başarılı login sonrası admin sayfaları arasında gezinmek yeniden parola istemez. Parola hiçbir şekilde kaynak koda yazılmaz.
 - GitHub Pages'in eski deploy'u yerel patch'ten etkilenmez. Güncel kaynakların GitHub'a commit/push edilmesi ve Pages deployment'ının başarıyla sonuçlanması gerekir. Yayınlanmış sayfada yeni özel tarayıcı penceresiyle `/#/admin` ve `/#/admin/siparisler/31` kontrol edin. Yerel ZIP, repository/Pages ayarlarını içermez; bu patch deploy yapmaz.
 - Frontend route guard bir API güvenlik sınırı değildir; tüm gerçek admin endpointleri sunucuda JWT/rol doğrulaması yapmalıdır.

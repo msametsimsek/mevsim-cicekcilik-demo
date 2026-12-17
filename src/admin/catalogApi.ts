@@ -1,3 +1,4 @@
+import { safeMediaUrl } from '../api/urlSafety';
 import {
   adminProductGetList, adminProductGetById, adminProductAdd, adminProductUpdate, adminProductDelete,
   adminCategoryGetList, adminCategoryGetById, adminCategoryAdd, adminCategoryUpdate, adminCategoryDelete,
@@ -89,11 +90,8 @@ export async function deleteCategory(id: number) {
 export function imageUrl(value: string): string | null {
   const url = value.trim();
   if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password) return url;
-  } catch { /* invalid URL */ }
-  throw new Error('Görsel adresi geçerli bir HTTP veya HTTPS bağlantısı olmalı.');
+  if (!safeMediaUrl(url)) throw new Error('Görsel adresi onaylı bir HTTPS medya alanından gelmeli. Harici görselleri dosya yükleme ile ekleyin.');
+  return url;
 }
 export function previewUrl(value?: string | null): string | undefined {
   try { return imageUrl(value ?? '') ?? undefined; } catch { return undefined; }

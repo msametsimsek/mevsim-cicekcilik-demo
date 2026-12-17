@@ -8,18 +8,18 @@ import {site} from '../site';
 import {ApiDashboard} from './ApiDashboard';
 import {LogoutButton,PasswordPage} from '../auth/AuthScreens';
 import {useAuth} from '../auth/useAuth';
-import {isAdmin} from '../auth/session';
+import {isAdmin, logout} from '../auth/session';
 import type {MouseEvent} from 'react';
 import './admin.css';
 import './live-admin.css';
 const nav=[{to:'/admin',name:'Genel bakış',Icon:LayoutDashboard},{to:'/admin/siparisler',name:'Siparişler',Icon:ShoppingBag},{to:'/admin/urunler',name:'Ürünler',Icon:Flower2},{to:'/admin/kategoriler',name:'Kategoriler',Icon:Layers},{to:'/admin/odemeler',name:'Ödemeler',Icon:Landmark},{to:'/admin/teslimat',name:'Teslimat',Icon:Truck},{to:'/admin/icerikler',name:'Duyuru ve kampanyalar',Icon:Megaphone},{to:'/admin/ayarlar',name:'Ayarlar',Icon:Settings}];
 const primaryNav=[nav[0],nav[1],nav[2],nav[4]];
 const secondaryNav=[nav[3],nav[5],nav[6],nav[7]];
-// Crossing from the private management area to the public site starts a fresh
-// document. This prevents a rapid Back navigation from racing React's route cleanup.
+// Explicitly clear and revoke the admin session when leaving for the storefront.
 function leaveAdmin(event:MouseEvent<HTMLAnchorElement>){
  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
  event.preventDefault();
+ void logout().catch(()=>{});
  window.location.hash='/';
  window.location.reload();
 }

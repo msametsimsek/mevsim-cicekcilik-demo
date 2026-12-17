@@ -82,5 +82,8 @@ global.fetch = async (url,opts={}) => {
   addResponses.push({status:200,body:{isCreated:true,reason:'Created',order}});
   assert.equal((await api.createOrder(attempt)).created,true);
   assert.equal(api.safeImage('javascript:alert(1)'),undefined);
+  assert.equal(api.safeImage('http://statik.megriva.com/files/a.webp'),undefined);
+  assert.equal(api.safeImage('https://statik.megriva.com.evil.invalid/a.webp'),undefined);
+  assert.equal(api.safeImage('https://statik.megriva.com/files/a.webp'),'https://statik.megriva.com/files/a.webp');
   console.log('PASS: public Orval, filters, delivery, banks, quote invariants, idempotency header, explicit server receipt, invalid responses');
 })().catch(e=>{console.error(e);process.exit(1);});

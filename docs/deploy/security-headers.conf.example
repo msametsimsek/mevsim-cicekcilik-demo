@@ -1,0 +1,17 @@
+# Nginx EXAMPLE: adapt to actual HTTPS server block, staging first.
+# Do NOT blindly paste into the existing server config. Verify inheritance for location-level add_header.
+# Apply HSTS only after certificate/HTTPS verification. No preload/includeSubDomains until all subdomains are ready.
+add_header Strict-Transport-Security "max-age=31536000" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "no-referrer" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+# Start in Report-Only, confirm uploads (blob), local fonts, images, gateway, iframe, route chunks.
+# After staging test change Content-Security-Policy-Report-Only to Content-Security-Policy.
+# Inline style allowed for React styles; no inline scripts or eval.
+add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://statik.megriva.com https://gateway.megriva.com https://www.corumcicekcim.com https://corumcicekcim.com; font-src 'self'; connect-src 'self' https://gateway.megriva.com; frame-src https://maps.google.com https://www.google.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" always;
+# Serve index.html with Cache-Control: no-cache (revalidate).
+# Serve hashed assets with Cache-Control: public,max-age=31536000,immutable.
+# Never serve index.html as fallback for missing /assets/*.js (return 404).
+# Retain old hashed assets during deploy; upload assets first, switch index.html last.
+# Set API responses carrying account/order data at gateway: Cache-Control: no-store.

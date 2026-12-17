@@ -10,6 +10,8 @@ const session = (token, expired = false) => ({ accessToken:`access-${token}`, re
 async function main() {
   const tsc = process.env.MEVSIM_TEST_TSC || require.resolve('typescript/bin/tsc');
   execFileSync(process.execPath, [tsc,'--strict','--skipLibCheck','--target','ES2022','--module','commonjs','--lib','ES2022,DOM,DOM.Iterable','--outDir',work,'src/auth/session.ts','src/api/response.ts'],{stdio:'inherit'});
+  const tabStorage=new Map();
+  global.sessionStorage={getItem:k=>tabStorage.get(k)??null,setItem:(k,v)=>tabStorage.set(k,String(v)),removeItem:k=>tabStorage.delete(k)};
   const auth = require(join(work,'auth/session.js'));
   const api = require(join(work,'api/generated/mevsim.js'));
   const {unwrap} = require(join(work,'api/response.js'));
@@ -77,5 +79,27 @@ async function main() {
   assert.throws(()=>unwrap({status:400,data:{Failures:[{PropertyName:'Email',ErrorMessage:'E-posta geçersiz'}]}}),/E-posta geçersiz/);
   assert.throws(()=>unwrap({status:400,data:{Detail:'İş kuralı'}}),/İş kuralı/);
   console.log('PASS: invalid role and backend error format');
+  loginData=session('reload'); await auth.login({email:'test@example.invalid',password:'fake-test-only'});
+  const stored=JSON.parse(tabStorage.get('mevsim-admin-session-v1'));
+  assert.deepEqual(Object.keys(stored).sort(),['accessToken','expiresAt','refreshToken']);
+  const authPath=join(work,'auth/session.js');
+  delete require.cache[require.resolve(authPath)];
+  const restored=require(authPath);
+  assert.equal(restored.getUser(),null);
+  const beforeVerify=calls.filter(x=>x.path.endsWith('/Auth/Detail')).length;
+  await Promise.all([restored.restoreAdminSession(),restored.restoreAdminSession()]);
+  assert.equal(restored.getUser().name,user.name);
+  assert.equal(calls.filter(x=>x.path.endsWith('/Auth/Detail')).length,beforeVerify+1);
+  await restored.logout();assert.equal(tabStorage.size,0);
+  tabStorage.set('mevsim-admin-session-v1',JSON.stringify({...stored,expiresAt:new Date(Date.now()-1000).toISOString()}));
+  renewData=session('reload-rotated'); delete require.cache[require.resolve(authPath)];
+  const restoredExpired=require(authPath);await restoredExpired.restoreAdminSession();
+  assert.equal(restoredExpired.getUser().name,user.name);
+  assert.equal(JSON.parse(tabStorage.get('mevsim-admin-session-v1')).refreshToken,'refresh-reload-rotated');
+  await restoredExpired.logout();assert.equal(tabStorage.size,0);
+  tabStorage.set('mevsim-admin-session-v1','broken-json');delete require.cache[require.resolve(authPath)];
+  const restoredBroken=require(authPath);await restoredBroken.restoreAdminSession();
+  assert.equal(restoredBroken.getUser(),null);assert.equal(tabStorage.size,0);
+  console.log('PASS: same-tab session restore, concurrent verification, expiry rotation, minimal storage, invalid storage, explicit logout');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>rmSync(work,{recursive:true,force:true}));

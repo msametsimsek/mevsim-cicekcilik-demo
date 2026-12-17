@@ -95,7 +95,7 @@ async function main(){
     [api.zones,'DeliveryZone',zone,{name:'Test',deliveryFee:1550,sortOrder:2,isActive:true}],
     [api.slots,'DeliverySlot',slot,{startTime:'09:00',endTime:'10:00',isActive:false}],
     [api.announcements,'Announcement',announcement,{text:'Yeni',sortOrder:3,isActive:true}],
-    [api.campaigns,'Campaign',campaign,{title:'Yeni',description:null,placement:'Banner',imageUrl:'https://example.invalid/test.webp',startsAt:null,endsAt:'2026-01-01T10:00:00+03:00',buttonText:null,buttonUrl:null,isActive:true,sortOrder:0}],
+    [api.campaigns,'Campaign',campaign,{title:'Yeni',description:null,placement:'Banner',imageUrl:'https://statik.megriva.com/files/test-campaign.webp',startsAt:null,endsAt:'2026-01-01T10:00:00+03:00',buttonText:null,buttonUrl:null,isActive:true,sortOrder:0}],
   ];
   for(const [crud,entity,row,command] of modules){
     assert.equal((await crud.list())[0].id,row.id);assert.equal(last().path,'/mevsim/Admin/'+entity+'/GetList');

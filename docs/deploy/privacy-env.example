@@ -1,0 +1,8 @@
+# Copy approved public values into project .env.production locally before build.
+# Never put secrets/passwords into VITE_ variables (they become public JS).
+VITE_KVKK_CONTROLLER_NAME=
+VITE_KVKK_APPLICATION_CHANNEL=
+VITE_KVKK_NOTICE_APPROVED=false
+# Enable only after verifying Google provider, actual cookie inventory and legal transfer grounds.
+# Local Vite dev always supports mock testing. Default production build keeps iframe disabled.
+VITE_MAP_EMBED_APPROVED=false

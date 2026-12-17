@@ -1,0 +1,36 @@
+import { Link } from 'react-router-dom';
+import { site } from '../site';
+import { privacyConfig } from './config';
+import { useCookieConsent } from './CookieConsent';
+import { CONSENT_DAYS, CONSENT_KEY } from './consentStorage';
+function DraftNotice() {
+  return privacyConfig.noticeApproved ? null : <p className="privacy-draft" role="note">Yayın öncesi doğrulama gereken taslak: işletmenin resmi veri sorumlusu unvanı, başvuru kanalı, veri alıcıları ve saklama süreçleri henüz kesinleştirilmemiştir.</p>;
+}
+export function PrivacyNoticeLink({ context }: { context: 'order' | 'contact' | 'card' }) {
+  return <p className="privacy-inline">{context === 'order' ? 'Sipariş ve teslimat için ilettiğiniz kişisel verilerin işlenmesi hakkında ' : context === 'contact' ? 'E-posta taslağına girdiğiniz bilgilerin işlenmesi hakkında ' : 'Kart mesajınızda gereksiz kişisel veya hassas bilgiler paylaşmayın. Ayrıntılar için '}<Link to="/kvkk" target="_blank" rel="noopener noreferrer">KVKK aydınlatma metnini</Link> inceleyebilirsiniz.</p>;
+}
+export function KvkkPage() {
+  return <article className="wrap page-intro privacy-page"><p className="eyebrow">GİZLİLİK</p><h1>KVKK aydınlatma metni</h1><DraftNotice/>
+    <p>Bu bilgilendirme, {site.name} internet mağazasındaki sipariş, teslimat ve iletişim işlemleri kapsamında kişisel verilerin işlenmesine ilişkindir.</p>
+    <section><h2>1. Veri sorumlusu</h2><p>{privacyConfig.controller || 'Mevsim Çiçekçilik (resmi veri sorumlusu unvanı doğrulanacak)'}</p><p>İşletme iletişim bilgileri: {site.address}. <Link to="/iletisim">İletişim sayfası</Link></p></section>
+    <section><h2>2. İşlenen veriler ve işleme amaçları</h2><p>Sipariş veren kişinin adı, telefonu; adrese teslimde alıcının adı, telefonu ve teslimat adresi; seçilen ürünler, kart mesajı, sipariş notu, teslimat tarihi ve saati, sipariş numarası ile ödeme kontrolüne ilişkin bilgiler siparişin hazırlanması, teslim edilmesi, müşteri desteği ve ödeme kontrolü amacıyla işlenir.</p><p>İletişim sayfasındaki form, e-posta uygulamanızda taslak hazırlar. Taslağı gönderdiğinizde işletmeye iletilen iletişim ve talep bilgileri talebinizin değerlendirilmesi için kullanılır. Teknik erişim ve güvenlik kayıtları hizmet sağlayıcı sistemlerinde oluşabilir.</p></section>
+    <section><h2>3. Toplama yöntemi ve hukuki sebepler</h2><p>Bilgiler internet mağazasında girilen formlar, sipariş işlemleri, e-posta ve işletmeyle doğrudan iletişim yoluyla elde edilir. Sözleşmenin kurulması veya ifası için gerekli veriler Kanun'un 5/2-c bendi; kanuni yükümlülüklerin yerine getirilmesi için gerekli veriler 5/2-ç; hakların tesisi, kullanılması veya korunması için gerekli veriler 5/2-e kapsamında işlenebilir. Hizmet güvenliğine ilişkin işlemler, temel hak ve özgürlüklere zarar vermemek koşuluyla 5/2-f kapsamında değerlendirilebilir. İşletme, işlemlerinin gerçek hukuki dayanaklarını yayından önce doğrulamalıdır.</p><p>İsteğe bağlı Google Haritalar içeriği için ayrı tercih alınır. Bu tercih sipariş vermek için zorunlu değildir.</p></section>
+    <section><h2>4. Verilerin aktarılması</h2><p>Siparişlerin yerine getirilmesi için gerekli bilgiler, ilgili süreçte görev alan teslimat personeli veya hizmet sağlayıcısı, teknik barındırma ve API hizmet sağlayıcıları, ödeme kontrolü için ilgili banka ve kanunen yetkili kamu kurumlarına gerekli olduğu ölçüde aktarılabilir. Gerçek alıcı grupları ve aktarım koşulları işletme tarafından doğrulanmalıdır.</p><p>Yurt dışına veri aktarımı söz konusu olduğunda Kanun'un 9. maddesindeki şartlar ayrıca değerlendirilir. Google Haritalar gibi harici hizmetler için sağlayıcı ve aktarım koşulları doğrulanmadan canlı iframe etkinleştirilmemelidir.</p></section>
+    <section><h2>5. Saklama ve güvenlik</h2><p>Veriler, işleme amaçları için gerekli süre boyunca ve uygulanabilir mevzuat ile işletmenin saklama ve imha politikası doğrultusunda muhafaza edilir. İşletmenin gerçek saklama süreleri ve silme süreçleri ayrıca belirlenmelidir. Tarayıcıdaki sepet ve sipariş makbuzu sayfa belleğinde tutulur; yönetici oturumu aynı sekmede doğrulama için saklanır.</p></section>
+    <section><h2>6. Kanun'un 11. maddesi kapsamındaki haklarınız</h2><p>Verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, amacına uygun kullanılıp kullanılmadığını öğrenme, aktarılan üçüncü kişileri öğrenme, yanlış veya eksik verilerin düzeltilmesini isteme, şartları oluştuğunda silinmesini veya yok edilmesini isteme ve ilgili üçüncü kişilere bildirilmesini talep etme, yalnızca otomatik analiz sonucu aleyhinize doğan sonuca itiraz etme ve kanuna aykırı işleme nedeniyle zararın giderilmesini talep etme haklarına sahipsiniz.</p><p>{privacyConfig.channel ? `Başvuru kanalı: ${privacyConfig.channel}` : 'Resmi KVKK başvuru kanalı işletme tarafından doğrulanacaktır. Genel iletişim için iletişim sayfasını kullanabilirsiniz.'}</p></section>
+    <Link className="link" to="/cerez-politikasi">Çerez politikasını inceleyin</Link>
+  </article>;
+}
+export function CookiePolicyPage() {
+  const { openPreferences } = useCookieConsent();
+  return <article className="wrap page-intro privacy-page"><p className="eyebrow">GİZLİLİK</p><h1>Çerez politikası</h1><DraftNotice/><p>İnternet mağazasının bu sürümünde ayrıca analiz veya reklam etiketleri bulunmaz. Aşağıdaki kayıtlar tarayıcının yerel ve oturum depolama alanlarını kullanır; kendi başlarına HTTP çerezi değildir.</p>
+    <section><h2> Kullanılan kayıtlar</h2><div className="privacy-table-wrap"><table className="privacy-table"><thead><tr><th>Kayıt / hizmet</th><th>Amaç</th><th>Tür / süre</th></tr></thead><tbody>
+      <tr><td><code>{CONSENT_KEY}</code></td><td>Çerez tercihinizi hatırlama</td><td>Birinci taraf, localStorage; {CONSENT_DAYS} gün sonra yeniden tercih alınır.</td></tr>
+      <tr><td><code>mevsim-admin-session-v1</code></td><td>Yalnız yetkili yönetici sekmesinde sunucu doğrulaması ve yenileme</td><td>Birinci taraf, sessionStorage; sekme oturumu ve sunucu token süresiyle sınırlı. Çıkışta silinir.</td></tr>
+      <tr><td>Google Haritalar (isteğe bağlı)</td><td>Mağaza konumunun gömülü harita ile gösterilmesi</td><td>Üçüncü taraf; yalnız tercih ve hizmet etkinleştirme koşulları sağlandığında yüklenir. Sağlayıcının gerçek çerez adları ve süreleri canlı envanterde doğrulanmalıdır.</td></tr>
+    </tbody></table></div></section>
+    <section><h2>Harici içerik</h2><p>Google Haritalar'a izin verirseniz harita sağlayıcısına IP adresi ve tarayıcı bilgisi iletilebilir. Sağlayıcı kendi çerez veya benzeri teknolojilerini kullanabilir. <a href="https://policies.google.com/privacy?hl=tr" target="_blank" rel="noopener noreferrer">Google gizlilik politikası</a>. Harici bağlantıya kendiniz tıkladığınızda ilgili sitenin politikası uygulanır.</p></section>
+    <section><h2>Tercihinizi değiştirin</h2><p>İsteğe bağlı içeriği reddetmek alışverişi engellemez. Tercihinizi aşağıdaki düğmeden veya sayfanın altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz. İzin geri çekildiğinde bu site yeni harita iframe'i yüklemez; üçüncü tarafın kendi alan adında daha önce oluşturduğu kayıtları bu site silemez.</p><button className="btn btn-outline" type="button" onClick={openPreferences}>Çerez tercihlerini yönet</button></section>
+    <Link className="link" to="/kvkk">KVKK aydınlatma metni</Link>
+  </article>;
+}

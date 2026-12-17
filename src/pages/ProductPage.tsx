@@ -4,6 +4,7 @@ import { addToCart, format, useCartLocked } from '../components/cart';
 import { product, type StoreProduct } from '../api/storeApi';
 import { useStoreRequest } from '../api/useStoreRequest';
 import { StoreImage, StoreState } from '../components/StoreState';
+import { PrivacyNoticeLink } from '../privacy/PrivacyPages';
 function ProductDetail({ item }: { item: StoreProduct }) {
   const [chosen, setChosen] = useState<number>();
   const [note, setNote] = useState('');
@@ -16,7 +17,7 @@ function ProductDetail({ item }: { item: StoreProduct }) {
       <p>{item.description || item.shortDescription}</p>
       {variant ? <><strong className="product-price">{format(variant.price)}</strong><fieldset className="bouquet__sizes"><legend>Ürün seçeneği</legend>
         {item.variants.map(v => <label className="size" key={v.id}><input type="radio" name="variant" checked={variant.id === v.id} onChange={() => { setChosen(v.id); setStatus(''); }}/><span>{v.name}</span></label>)}
-      </fieldset><label htmlFor="note">Kart mesajı (isteğe bağlı)</label><textarea id="note" rows={3} maxLength={150} value={note} onChange={e => setNote(e.target.value)}/>
+      </fieldset><PrivacyNoticeLink context="card"/><label htmlFor="note">Kart mesajı (isteğe bağlı)</label><textarea id="note" rows={3} maxLength={150} value={note} onChange={e => setNote(e.target.value)}/>
       <button className="btn btn-brand" disabled={locked} onClick={() => { try { addToCart(item, variant, note); setStatus('Sepete eklendi.'); } catch (e) { setStatus(e instanceof Error ? e.message : 'Sepete eklenemedi.'); } }}>Sepete ekle</button></> : <p>Bu ürünün satışta olan seçeneği bulunmuyor.</p>}
       <p role="status">{status} {status === 'Sepete eklendi.' && <Link className="link" to="/sepet">Sepeti gör</Link>}</p>
     </div>

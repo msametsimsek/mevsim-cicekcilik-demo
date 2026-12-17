@@ -8,7 +8,7 @@ export function StoreState({ loading, error, retry, empty }: { loading?: boolean
 function Image({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return failed ? <div className={`store-image-placeholder ${className ?? ''}`} role="img" aria-label="Görsel mevcut değil"><Flower2 strokeWidth={1.2}/></div>
-    : <img className={className} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)}/>;
+    : <img className={className} src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)}/>;
 }
 export function StoreImage({ url, alt = '', className }: { url?: string | null; alt?: string; className?: string }) {
   const src = safeImage(url);

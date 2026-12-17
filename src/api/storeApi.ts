@@ -24,15 +24,9 @@ function list<T>(value: T[]): T[] {
   return value;
 }
 export function publicOptions(signal?: AbortSignal): RequestInit {
-  return { signal, cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } };
+  return { signal, cache: 'no-store', credentials: 'omit', redirect: 'error', headers: { Accept: 'application/json' } };
 }
-export function safeImage(url?: string | null): string | undefined {
-  if (!url) return;
-  try {
-    const parsed = new URL(url);
-    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password) return parsed.href;
-  } catch { /* no valid image */ }
-}
+export { safeMediaUrl as safeImage } from './urlSafety';
 export type StoreVariant = ProductVariantDto & { id: number; name: string; price: number };
 export type StoreProduct = Omit<ProductDto, 'variants'> & { id: number; name: string; variants: StoreVariant[] };
 export type StoreCategory = CategoryDto & { id: number; name: string; slug: string };

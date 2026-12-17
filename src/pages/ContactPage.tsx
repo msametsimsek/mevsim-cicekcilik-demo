@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { MapPin, Phone, Mail, Instagram, ArrowUpRight } from 'lucide-react';
 import { site } from '../site';
+import { useCookieConsent } from '../privacy/CookieConsent';
+import { privacyConfig } from '../privacy/config';
+import { PrivacyNoticeLink } from '../privacy/PrivacyPages';
 import './contact-page.css';
 
 const phoneContacts = [
@@ -10,15 +13,16 @@ const phoneContacts = [
 ];
 
 function StoreLocation() {
+  const { mapAllowed, openPreferences } = useCookieConsent();
   return (
     <section className="mc-location mc-card" aria-labelledby="mc-location-title">
-      <iframe
+      {mapAllowed ? <iframe
         title={`${site.name} mağaza konumu`}
         src={site.mapEmbed}
         loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
+        referrerPolicy="no-referrer"
         allowFullScreen
-      />
+      /> : <div className="mc-map-placeholder"><MapPin size={32} aria-hidden="true"/><strong>Mağaza konumu</strong><p>{privacyConfig.mapEnabled ? 'Gömülü Google Haritalar içeriğini görüntülemek için harita tercihine izin verin.' : 'Konumu aşağıdaki Google Haritalar bağlantısıyla görüntüleyebilirsiniz.'}</p>{privacyConfig.mapEnabled && <button className="btn btn-outline" type="button" onClick={openPreferences}>Harita tercihleri</button>}</div>}
       <div className="mc-location-body">
         <span className="mc-icon" aria-hidden="true"><MapPin size={20} /></span>
         <div className="mc-location-copy">
@@ -78,10 +82,11 @@ function ContactForm() {
         <p>Söz, nişan, düğün, açılış ve diğer özel günleriniz için bize ulaşın.</p>
       </div>
       <form className="product-info mc-form" onSubmit={submit}>
-        <label>Ad soyad<input name="Ad soyad" required autoComplete="name" placeholder="Adınız ve soyadınız" /></label>
-        <label>Telefon<input name="Telefon" type="tel" required autoComplete="tel" placeholder="Telefon numaranız" /></label>
+        <PrivacyNoticeLink context="contact"/>
+        <label>Ad soyad<input name="Ad soyad" maxLength={100} required autoComplete="name" placeholder="Adınız ve soyadınız" /></label>
+        <label>Telefon<input name="Telefon" maxLength={30} type="tel" required autoComplete="tel" placeholder="Telefon numaranız" /></label>
         <label>Talep türü<select name="Talep"><option>Söz / Nişan</option><option>Düğün</option><option>Organizasyon</option><option>Açılış</option><option>Diğer</option></select></label>
-        <label>Mesaj<textarea name="Mesaj" required rows={5} placeholder="Talebinizin detaylarını yazın" /></label>
+        <label>Mesaj<textarea name="Mesaj" maxLength={1500} required rows={5} placeholder="Talebinizin detaylarını yazın" /></label>
         <button type="submit" className="btn btn-brand">E-posta taslağı hazırla</button>
         <p className="store-muted">E-posta uygulamanızda taslak açılır; gönderimi siz tamamlayın.</p>
         <p className="mc-form-status" role="status">{status}</p>

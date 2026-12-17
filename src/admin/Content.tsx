@@ -1,3 +1,4 @@
+import { safeExternalUrl } from '../api/urlSafety';
 import type { AnnouncementDto, CreateMevsimAnnouncementCommand, CampaignDto, CreateMevsimCampaignCommand, MevsimCampaignPlacement } from '../api/generated/models';
 import { announcements, campaigns, requiredFlag, requiredText, optionalText, localIstanbul, isoIstanbul, displayDate, timeMillis } from './operationsApi';
 import { imageUrl, previewUrl, orderNumber } from './catalogApi';
@@ -33,7 +34,8 @@ function buttonLink(value:string){
   const raw=value.trim();
   if(!raw)return null;
   if(raw.startsWith('/')&&!raw.startsWith('//')&&!/[\\\x00-\x20]/.test(raw))return raw;
-  try{return imageUrl(raw);}catch{throw new Error('Buton hedefi geçerli bir mağaza yolu veya HTTP(S) bağlantısı olmalı.');}
+  if(safeExternalUrl(raw))return raw;
+  throw new Error('Buton hedefi geçerli bir mağaza yolu veya HTTPS bağlantısı olmalı.');
 }
 function CampaignFields({draft,patch}:FieldProps<CampaignDraft>){
   const src=previewUrl(draft.imageUrl);
