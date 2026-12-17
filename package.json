@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test:demo": "node scripts/test-demo.cjs"
+    "test:store": "node scripts/test-store-api.cjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

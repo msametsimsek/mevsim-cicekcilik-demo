@@ -39,7 +39,7 @@ Yönetim panelinin giriş kontrolü login + Auth/Detail başarısı gerektirir. 
 node scripts/test-admin-api.cjs
 node scripts/test-catalog.cjs
 node scripts/test-auth.cjs
-npm run test:demo
+npm run test:store
 npm run build
 ```
 Testler mock HTTP yanıtlarıyla gerçek Orval istemcisini çalıştırır. Canlı işyeri kayıtlarına yazmaz. Production build üzerinde ayrı Chromium tarayıcı bağlamlarıyla giriş engeli, hatalı parola, yeni sekme, yenileme, mağazaya dönüş, ödeme ve sipariş işlemleri, banka/teslimat/içerik formları, personel rota kısıtı ve 390 px mobil taşma kontrolleri de mock API ile test edildi.

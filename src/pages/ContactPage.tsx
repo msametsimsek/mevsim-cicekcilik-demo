@@ -65,7 +65,10 @@ function ContactForm() {
   const [status, setStatus] = useState('');
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setStatus('Demo: talep gönderilmedi. İletişim bağlantılarından işletmeye ulaşabilirsiniz.');
+    const details = new FormData(e.currentTarget);
+    const body = Array.from(details.entries()).map(([key, value]) => key + ': ' + String(value)).join('\n');
+    window.location.href = `mailto:${site.email}?subject=${encodeURIComponent('Organizasyon talebi')}&body=${encodeURIComponent(body)}`;
+    setStatus('E-posta uygulamanız açılırsa taslağı kontrol edip gönderin.');
   }
   return (
     <section className="mc-card mc-form-card" aria-labelledby="mc-form-title">
@@ -79,8 +82,8 @@ function ContactForm() {
         <label>Telefon<input name="Telefon" type="tel" required autoComplete="tel" placeholder="Telefon numaranız" /></label>
         <label>Talep türü<select name="Talep"><option>Söz / Nişan</option><option>Düğün</option><option>Organizasyon</option><option>Açılış</option><option>Diğer</option></select></label>
         <label>Mesaj<textarea name="Mesaj" required rows={5} placeholder="Talebinizin detaylarını yazın" /></label>
-        <button type="submit" className="btn btn-brand">Talebi hazırla</button>
-        <p className="demo-label">Demo formu · Gerçek mesaj gönderilmez.</p>
+        <button type="submit" className="btn btn-brand">E-posta taslağı hazırla</button>
+        <p className="store-muted">E-posta uygulamanızda taslak açılır; gönderimi siz tamamlayın.</p>
         <p className="mc-form-status" role="status">{status}</p>
       </form>
     </section>

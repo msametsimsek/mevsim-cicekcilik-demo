@@ -20,7 +20,7 @@
 ```sh
 node scripts/test-catalog.cjs
 node scripts/test-auth.cjs
-npm run test:demo
+npm run test:store
 npm run build
 ```
 Katalog sözleşme testi gerçek Orval kodunu, sahte HTTP yanıtlarıyla çağırır; üretim sunucusuna mutasyon atmaz.

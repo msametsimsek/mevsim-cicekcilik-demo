@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flower2, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
-import { format, readCart, writeCart, type CartItem } from './cart';
-import { useDemo } from '../demo/store';
-import { asset } from '../site';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { format, readCart, writeCart, useCartLocked, type CartItem } from './cart';
+import { StoreImage } from './StoreState';
 
 type PillProps = { items: CartItem[]; expanded: boolean; onToggle: (trigger: HTMLButtonElement) => void };
 export function MiniCartPill({ items, expanded, onToggle }: PillProps) {
@@ -24,7 +23,7 @@ function removeItem(id: string) {
 }
 
 export function MiniCart({ items, onClose }: { items: CartItem[]; onClose: () => void }) {
-  const { products } = useDemo();
+  const locked = useCartLocked();
   const closeRef = useRef<HTMLButtonElement>(null);
   const count = items.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
@@ -43,29 +42,27 @@ export function MiniCart({ items, onClose }: { items: CartItem[]; onClose: () =>
     </div>
     {items.length ? <ul className="mini-cart__items">
       {items.map(item => {
-        const product = products.find(p => p.key === item.productKey);
-        const available = product?.active && item.sizeIndex !== undefined && product.prices[item.sizeIndex] === item.price;
         return <li key={item.id} className="mini-cart__item">
-          <div className="mini-cart__thumb">{product?.photo ? <img src={asset(product.photo)} alt="" loading="lazy"/> : <Flower2 size={24} aria-hidden="true"/>}</div>
+          <div className="mini-cart__thumb"><StoreImage url={item.imageUrl}/></div>
           <div className="mini-cart__info">
             <div className="mini-cart__line"><strong>{item.name}</strong><span>{format(item.price * item.qty)}</span></div>
             <p className="mini-cart__detail">{item.detail}</p>
-            {!available && <p className="mini-cart__notice">Ürün veya fiyat değişti. Sepet sayfasında kontrol et.</p>}
+            {item.note && <p className="mini-cart__detail">Kart: {item.note}</p>}
             <div className="mini-cart__actions">
               <div className="mini-cart__stepper">
-                <button type="button" aria-label={`${item.name} adet azalt`} disabled={item.qty <= 1} onClick={() => updateQuantity(item.id, -1)}><Minus size={14}/></button>
+                <button type="button" aria-label={`${item.name} adet azalt`} disabled={locked || item.qty <= 1} onClick={() => updateQuantity(item.id, -1)}><Minus size={14}/></button>
                 <span aria-label="Adet">{item.qty}</span>
-                <button type="button" aria-label={`${item.name} adet artır`} disabled={item.qty >= 20} onClick={() => updateQuantity(item.id, 1)}><Plus size={14}/></button>
+                <button type="button" aria-label={`${item.name} adet artır`} disabled={locked || item.qty >= 20} onClick={() => updateQuantity(item.id, 1)}><Plus size={14}/></button>
               </div>
-              <button type="button" className="mini-cart__remove" aria-label={`${item.name} sepetten kaldır`} onClick={() => removeItem(item.id)}><Trash2 size={16}/></button>
+              <button type="button" className="mini-cart__remove" aria-label={`${item.name} sepetten kaldır`} disabled={locked} onClick={() => removeItem(item.id)}><Trash2 size={16}/></button>
             </div>
           </div>
         </li>;
       })}
     </ul> : <div className="mini-cart__empty"><ShoppingBag size={30} strokeWidth={1.4}/><strong>Sepetin henüz boş</strong><p>Beğendiğin çiçekleri sepetine ekleyebilirsin.</p></div>}
     <div className="mini-cart__foot">
-      <div className="mini-cart__total"><span>Ara toplam</span><strong aria-live="polite">{format(subtotal)}</strong></div>
-      <p>Teslimat ücreti sipariş adımında hesaplanır.</p>
+      <div className="mini-cart__total"><span>Tahmini ara toplam</span><strong aria-live="polite">{format(subtotal)}</strong></div>
+      <p>Güncel fiyat ve teslimat ücreti sipariş özetinde sunucudan doğrulanır.</p>
       {items.length > 0 && <Link className="btn btn-brand mini-cart__checkout" to="/sepet">Sepete git ve siparişi tamamla <ArrowRight size={17}/></Link>}
       <button type="button" className="mini-cart__continue" onClick={onClose}>Alışverişe devam et</button>
     </div>

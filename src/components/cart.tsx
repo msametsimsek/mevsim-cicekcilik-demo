@@ -1,64 +1,36 @@
-import { useEffect, useState } from "react";
-
-export type CartItem = { id: string; name: string; detail: string; price: number; qty: number; productKey?: string; sizeIndex?: number; note?: string };
-
-const KEY = "florea-demo-cart-v2";
-const lira = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  minimumFractionDigits: 2,
-});
-const whole = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
-export const format = (cents: number) =>
-  cents % 100 ? lira.format(cents / 100) : whole.format(cents / 100);
-
-// Sandboxed previews and some private modes refuse storage: the cart then lives in memory for this page.
+import { useSyncExternalStore } from 'react';
+import type { StoreProduct, StoreVariant } from '../api/storeApi';
+export type CartItem = {
+  id: string; productId: number; variantId: number; name: string; detail: string;
+  price: number; qty: number; note: string; imageUrl?: string | null;
+};
+const lira = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 2 });
+const whole = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
+export const format = (cents: number) => cents % 100 ? lira.format(cents / 100) : whole.format(cents / 100);
 let memory: CartItem[] = [];
-
-export function readCart(): CartItem[] {
-  try {
-    const items = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(items) ? items.filter((i: CartItem) => i && typeof i.id === "string" && typeof i.name === "string" && typeof i.detail === "string" && Number.isSafeInteger(i.price) && i.price >= 0 && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 20) : [];
-  } catch {
-    return memory.map((item) => ({ ...item }));
-  }
-}
-
+let locked = false;
+const listeners = new Set<() => void>();
+export const subscribeCart = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+const notify = () => listeners.forEach(listener => listener());
+export function readCart() { return memory; }
+export function useCart() { return useSyncExternalStore(subscribeCart, readCart, readCart); }
+export function useCartLocked() { return useSyncExternalStore(subscribeCart, () => locked, () => locked); }
+export function setCartLocked(value: boolean) { locked = value; notify(); }
 export function writeCart(items: CartItem[]) {
-  memory = items.map((item) => ({ ...item }));
-  try {
-    localStorage.setItem(KEY, JSON.stringify(items));
-  } catch {
-    // Kept in memory above.
-  }
-  window.dispatchEvent(new Event("florea-cart"));
+  if (locked) return;
+  memory = items.map(i => ({ ...i }));
+  notify();
 }
-
-export function addToCart(item: Omit<CartItem, "qty">) {
-  const items = readCart();
-  const same = items.find((i) => i.id === item.id);
-  if (same) same.qty = Math.min(20, same.qty + 1);
-  else items.push({ ...item, qty: 1 });
-  writeCart(items);
+export function completeCart() { locked = false; writeCart([]); }
+export function addToCart(product: StoreProduct, variant: StoreVariant, note = '') {
+  if (locked) throw new Error('Bekleyen siparişinizin sonucunu önce sepet ekranında doğrulayın.');
+  if (!product.variants.some(v => v.id === variant.id)) throw new Error('Varyant artık satışta değil.');
+  note = note.trim();
+  const id = JSON.stringify([product.id, variant.id, note]);
+  const existing = memory.find(i => i.id === id);
+  if (existing && existing.qty >= 20) throw new Error('Bir ürün seçeneğinden en fazla 20 adet ekleyebilirsiniz.');
+  if (!existing && memory.length >= 20) throw new Error('Sepette en fazla 20 farklı kalem olabilir.');
+  const item = { id, productId: product.id, variantId: variant.id, name: product.name,
+    detail: variant.name, price: variant.price, note, imageUrl: product.imageUrl, qty: existing ? existing.qty + 1 : 1 };
+  writeCart(existing ? memory.map(i => i.id === id ? item : i) : [...memory, item]);
 }
-
-// The cart lives in localStorage, so it is read after mounting and kept in sync across components.
-export function useCart() {
-  const [items, setItems] = useState<CartItem[]>([]);
-  useEffect(() => {
-    const sync = () => setItems(readCart());
-    sync();
-    window.addEventListener("florea-cart", sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener("florea-cart", sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
-  return items;
-}
-

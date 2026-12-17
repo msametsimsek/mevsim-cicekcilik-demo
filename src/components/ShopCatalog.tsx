@@ -1,182 +1,67 @@
-import { Link, useSearchParams } from "react-router-dom";
-import { asset, site } from "../site";
-import { useEffect, useState } from "react";
-import { addToCart, format } from "./cart";
-import { colors, sizes } from "./catalog";
-import { useDemo } from "../demo/store";
+import { Link, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { addToCart, format, useCartLocked } from './cart';
+import { categories, products, productPath, type StoreProduct } from '../api/storeApi';
+import type { ProductSortBy } from '../api/generated/models';
+import { useStoreRequest } from '../api/useStoreRequest';
+import { StoreImage, StoreState } from './StoreState';
 
-
-
-export function ShopCatalog() {
-  const {products,categories:occasions}=useDemo();
-  const bouquets=products.filter(p=>p.active);
-  const maxBudget=Math.max(2000,...bouquets.map(p=>Math.ceil(p.prices[0]/100/50)*50));
-  const [occasion, setOccasion] = useState("");
-  const [color, setColor] = useState("");
-  const [budget, setBudget] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
-  const [params] = useSearchParams();
-  const [order, setOrder] = useState("order");
-  const [chosen, setChosen] = useState<Record<string, number>>({});
-  const [status, setStatus] = useState("");
-
-  useEffect(() => {
-    const wanted = params.get("occasion");
-    setOccasion(wanted && occasions.some((o) => o.key === wanted) ? wanted : "");
-  }, [params, occasions]);
-
-  const shown = bouquets
-    .filter(
-      (b) =>
-        (!query || `${b.name} ${b.text}`.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr"))) &&
-        (!occasion || b.occasions.includes(occasion)) &&
-        (!color || b.color === color) &&
-        b.prices[0] <= (budget ?? maxBudget) * 100,
-    )
-    .sort((a, b) =>
-      order === "asc"
-        ? a.prices[0] - b.prices[0]
-        : order === "desc"
-          ? b.prices[0] - a.prices[0]
-          : 0,
-    );
-
-  return (
-    <div className="shop wrap">
-      <form
-        className="shop-filters"
-        aria-label="Çiçekleri filtrele"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <div className="shop-filters__field"><label htmlFor="search">Çiçek ara</label><input id="search" className="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Örn. gül, lale..."/></div>
-        <fieldset className="shop-filters__occasions">
-          <legend>Özel gün</legend>
-          <div>
-            {[{ key: "", label: "Tümü" }, ...occasions].map((o) => (
-              <label key={o.key} className="chip">
-                <input
-                  type="radio"
-                  name="occasion"
-                  value={o.key}
-                  checked={occasion === o.key}
-                  onChange={() => setOccasion(o.key)}
-                />{" "}
-                {o.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div className="shop-filters__row">
-          <div className="shop-filters__field">
-            <label htmlFor="shop-color">Renk</label>
-            <select
-              id="shop-color"
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
-            >
-              <option value="">Tümü</option>
-              {colors.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="shop-filters__field">
-            <label htmlFor="shop-budget">
-              En yüksek bütçe : <output htmlFor="shop-budget">{budget ?? maxBudget} TL</output>
-            </label>
-            <input
-              id="shop-budget"
-              type="range"
-              min={0}
-              max={maxBudget}
-              step={50}
-              value={Math.min(budget ?? maxBudget,maxBudget)}
-              onChange={(event) => setBudget(Number(event.target.value))}
-            />
-          </div>
-          <div className="shop-filters__field">
-            <label htmlFor="shop-sort">Sırala</label>
-            <select id="shop-sort" value={order} onChange={(event) => setOrder(event.target.value)}>
-              <option value="order">Önerilen</option>
-              <option value="asc">Artan fiyat</option>
-              <option value="desc">Azalan fiyat</option>
-            </select>
-          </div>
-        </div>
-        <p className="shop-filters__count" role="status">
-          {shown.length === 0
-            ? "Ürün bulunamadı"
-            : `${shown.length} ürün`}
-        </p>
-      </form>
-      <ul className="shop__grid">
-        {shown.map((b) => {
-          const size = chosen[b.key] ?? 1;
-          return (
-            <li key={b.key} id={b.key} className="bouquet">
-              <img
-                src={asset(b.photo)}
-                sizes="(min-width: 1024px) 18rem, (min-width: 640px) 45vw, 100vw"
-                alt={b.alt}
-                width={960}
-                height={640}
-                loading="lazy"
-                decoding="async"
-                className="bouquet__img"
-              />
-              <div className="bouquet__body">
-                <h2 className="bouquet__name"><Link to={`/cicekler/${b.key}`}>{b.name}</Link></h2>
-                <p className="bouquet__text">{b.text}</p>
-                <fieldset className="bouquet__sizes">
-                  <legend className="sr-only">Buket boyutu {b.name}</legend>
-                  {sizes.map((label, index) => (
-                    <label key={label} className="size">
-                      <input
-                        type="radio"
-                        name={`taille-${b.key}`}
-                        checked={size === index}
-                        onChange={() => setChosen({ ...chosen, [b.key]: index })}
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                <div className="bouquet__buy">
-                  <p className="bouquet__price">{format(b.prices[size])}</p>
-                  {site.features.cart ? <button
-                    type="button"
-                    className="btn btn-brand"
-                    onClick={() => {
-                      addToCart({
-                        id: JSON.stringify([b.key,size,""]),
-                        productKey:b.key, sizeIndex:size, note:"",
-                        name: b.name,
-                        detail: `Boyut: ${sizes[size]}`,
-                        price: b.prices[size],
-                      });
-                      setStatus(
-                        `${b.name} sepete eklendi.`,
-                      );
-                    }}
-                  >
-                    Sepete ekle
-                  </button> : <Link className="btn btn-brand" to={`/cicekler/${b.key}`}>Ürünü incele</Link>}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {shown.length === 0 && (
-        <p className="shop__empty">
-          Aramanıza uygun ürün bulunamadı. Filtreleri değiştirerek tekrar deneyin.
-        </p>
-      )}
-      <p className="shop-status" role="status">
-        {status}
-      </p>
+function ProductCard({ product }: { product: StoreProduct }) {
+  const [chosen, setChosen] = useState<number>();
+  const [status, setStatus] = useState('');
+  const locked = useCartLocked();
+  const variant = product.variants.find(v => v.id === chosen) ?? product.variants[0];
+  return <li className="bouquet">
+    <Link to={productPath(product)}><StoreImage url={product.imageUrl} alt={product.imageAlt || product.name} className="bouquet__img"/></Link>
+    <div className="bouquet__body">
+      <h2 className="bouquet__name"><Link to={productPath(product)}>{product.name}</Link></h2>
+      {product.shortDescription && <p className="bouquet__text">{product.shortDescription}</p>}
+      {variant ? <>
+        <fieldset className="bouquet__sizes"><legend className="sr-only">Ürün seçeneği {product.name}</legend>{product.variants.map(v => <label key={v.id} className="size">
+          <input type="radio" name={`variant-${product.id}`} checked={variant.id === v.id} onChange={() => { setChosen(v.id); setStatus(''); }}/><span>{v.name}</span>
+        </label>)}</fieldset>
+        <div className="bouquet__buy"><p className="bouquet__price">{format(variant.price)}</p><button className="btn btn-brand" type="button" disabled={locked} onClick={() => {
+          try { addToCart(product, variant); setStatus('Sepete eklendi.'); }
+          catch (error) { setStatus(error instanceof Error ? error.message : 'Sepete eklenemedi.'); }
+        }}>Sepete ekle</button></div>
+      </> : <p>Şu anda satışta seçenek bulunmuyor.</p>}
+      {status && <p className="store-item-status" role="status">{status}</p>}
     </div>
-  );
+  </li>;
+}
+export function ShopCatalog() {
+  const [params, setParams] = useSearchParams();
+  const occasion = params.get('occasion') ?? '';
+  const [color, setColor] = useState('');
+  const [budget, setBudget] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<ProductSortBy>('Default');
+  const [page, setPage] = useState(0);
+  const categoryResult = useStoreRequest('categories', categories);
+  const budgetCents = budget && /^\d+(?:[.,]\d{1,2})?$/.test(budget) ? Math.round(Number(budget.replace(',', '.')) * 100) : undefined;
+  const budgetInvalid = !!budget && (budgetCents === undefined || budgetCents > 2147483647);
+  const filters = { CategorySlug: occasion || undefined, Color: color.trim() || undefined, Search: query.trim() || undefined,
+    MaxPrice: budgetCents || (budgetCents === 0 ? 0 : undefined), SortBy: sort, 'PageRequest.Page': page, 'PageRequest.PageSize': 20 };
+  const results = useStoreRequest(budgetInvalid ? null : JSON.stringify(filters), signal => products(filters, signal), 250);
+  return <div className="shop wrap">
+    <form className="shop-filters" aria-label="Çiçekleri filtrele" onSubmit={e => e.preventDefault()}>
+      <div className="shop-filters__field"><label htmlFor="search">Çiçek ara</label><input id="search" className="search-input" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder="Örn. gül, lale…"/></div>
+      <fieldset className="shop-filters__occasions"><legend>Kategori</legend>
+        <StoreState loading={categoryResult.loading} error={categoryResult.error} retry={categoryResult.retry}/>
+        <div>{[{ slug: '', name: 'Tümü' }, ...(categoryResult.data ?? [])].map(c => <label key={c.slug || c.name} className="chip">
+          <input type="radio" name="occasion" value={c.slug ?? ''} checked={occasion === (c.slug ?? '')} onChange={() => { setPage(0); setParams(c.slug ? { occasion: c.slug } : {}); }}/>{c.name}
+        </label>)}</div>
+      </fieldset>
+      <div className="shop-filters__row">
+        <div className="shop-filters__field"><label htmlFor="shop-color">Renk</label><input className="search-input" id="shop-color" value={color} onChange={e => { setColor(e.target.value); setPage(0); }} placeholder="Tümü"/></div>
+        <div className="shop-filters__field"><label htmlFor="shop-budget">En yüksek bütçe (TL)</label><input className="search-input" id="shop-budget" inputMode="decimal" value={budget} aria-invalid={budgetInvalid} placeholder="Sınırsız" onChange={e => { setBudget(e.target.value); setPage(0); }}/></div>
+        <div className="shop-filters__field"><label htmlFor="shop-sort">Sırala</label><select id="shop-sort" value={sort} onChange={e => { setSort(e.target.value as ProductSortBy); setPage(0); }}><option value="Default">Önerilen</option><option value="Newest">En yeni</option><option value="PriceAsc">Artan fiyat</option><option value="PriceDesc">Azalan fiyat</option><option value="NameAsc">Ada göre</option></select></div>
+      </div>
+      {results.data && <p className="shop-filters__count" role="status">{results.data.count} ürün</p>}
+    </form>
+    <StoreState loading={results.loading} error={budgetInvalid ? 'Geçerli bir bütçe girin.' : results.error} retry={budgetInvalid ? undefined : results.retry} empty={results.data?.items.length === 0 ? 'Aramanıza uygun ürün bulunamadı.' : undefined}/>
+    {results.data && <><ul className="shop__grid">{results.data.items.map(p => <ProductCard key={p.id} product={p}/>)}</ul>
+      {(results.data.hasPrevious || results.data.hasNext) && <div className="store-pagination"><button className="btn btn-outline" type="button" disabled={!results.data.hasPrevious} onClick={() => setPage(p => p - 1)}>Önceki</button><span>Sayfa {page + 1}</span><button className="btn btn-outline" type="button" disabled={!results.data.hasNext} onClick={() => setPage(p => p + 1)}>Sonraki</button></div>}
+    </>}
+  </div>;
 }

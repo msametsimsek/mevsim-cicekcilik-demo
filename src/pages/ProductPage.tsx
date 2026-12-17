@@ -1,8 +1,32 @@
-import { useDemo } from "../demo/store";
 import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
-import { sizes } from '../components/catalog';
-import { addToCart, format } from '../components/cart';
-import { asset, site } from '../site';
-export function ProductPage() { const { id } = useParams(); const {products}=useDemo(); const b = products.find(b => b.key === id && b.active); const [size, setSize] = useState(1); const [note, setNote] = useState(''); const [status, setStatus] = useState(''); if (!b)
-    return <div className="wrap home-section"><h1>Ürün bulunamadı</h1><Link to="/cicekler">Koleksiyona dön</Link></div>; return <section className="wrap product-page"><Link className="link" to="/cicekler">← Koleksiyona dön</Link><div className="product-grid"><img src={asset(b.photo)} alt={b.alt}/><div className="product-info"><p className="eyebrow">MEVSİM ÇİÇEK KOLEKSİYONU</p><h1>{b.name}</h1><p>{b.text}</p><strong className="product-price">{format(b.prices[size])}</strong><fieldset className="bouquet__sizes"><legend>Boyut</legend>{sizes.map((label, i) => <label className="size" key={label}><input type="radio" name="size" checked={size === i} onChange={() => setSize(i)}/><span>{label}</span></label>)}</fieldset><label htmlFor="note">Kart mesajı (isteğe bağlı)</label><textarea id="note" rows={3} maxLength={150} value={note} onChange={e => setNote(e.target.value)}/>{site.features.cart && <button className="btn btn-brand" onClick={() => { addToCart({ id: JSON.stringify([b.key,size,note.trim()]), productKey:b.key, sizeIndex:size, note:note.trim(), name: b.name, price: b.prices[size], detail: `Boyut: ${sizes[size]}${note.trim() ? ` · Kart: ${note.trim()}` : ''}` }); setStatus('Sepete eklendi.'); }}>Sepete ekle</button>}<p role="status">{status} {status === 'Sepete eklendi.' && <Link className="link" to="/sepet">Sepeti gör</Link>}</p><p className="demo-label">Örnek ürün ve fiyat · Fotoğraf temsilidir.</p></div></div></section>; }
+import { addToCart, format, useCartLocked } from '../components/cart';
+import { product, type StoreProduct } from '../api/storeApi';
+import { useStoreRequest } from '../api/useStoreRequest';
+import { StoreImage, StoreState } from '../components/StoreState';
+function ProductDetail({ item }: { item: StoreProduct }) {
+  const [chosen, setChosen] = useState<number>();
+  const [note, setNote] = useState('');
+  const [status, setStatus] = useState('');
+  const locked = useCartLocked();
+  const variant = item.variants.find(v => v.id === chosen) ?? item.variants[0];
+  return <div className="product-grid">
+    <StoreImage url={item.imageUrl} alt={item.imageAlt || item.name} className="store-product-cover"/>
+    <div className="product-info"><p className="eyebrow">MEVSİM ÇİÇEK KOLEKSİYONU</p><h1>{item.name}</h1>
+      <p>{item.description || item.shortDescription}</p>
+      {variant ? <><strong className="product-price">{format(variant.price)}</strong><fieldset className="bouquet__sizes"><legend>Ürün seçeneği</legend>
+        {item.variants.map(v => <label className="size" key={v.id}><input type="radio" name="variant" checked={variant.id === v.id} onChange={() => { setChosen(v.id); setStatus(''); }}/><span>{v.name}</span></label>)}
+      </fieldset><label htmlFor="note">Kart mesajı (isteğe bağlı)</label><textarea id="note" rows={3} maxLength={150} value={note} onChange={e => setNote(e.target.value)}/>
+      <button className="btn btn-brand" disabled={locked} onClick={() => { try { addToCart(item, variant, note); setStatus('Sepete eklendi.'); } catch (e) { setStatus(e instanceof Error ? e.message : 'Sepete eklenemedi.'); } }}>Sepete ekle</button></> : <p>Bu ürünün satışta olan seçeneği bulunmuyor.</p>}
+      <p role="status">{status} {status === 'Sepete eklendi.' && <Link className="link" to="/sepet">Sepeti gör</Link>}</p>
+    </div>
+  </div>;
+}
+export function ProductPage() {
+  const { id = '' } = useParams();
+  const result = useStoreRequest(id ? 'product:' + id : null, signal => product(id, signal));
+  return <section className="wrap product-page"><Link className="link" to="/cicekler">← Koleksiyona dön</Link>
+    <StoreState loading={result.loading} error={result.error} retry={result.retry}/>
+    {result.data && <ProductDetail key={result.data.id} item={result.data}/>}
+  </section>;
+}

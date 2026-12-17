@@ -71,5 +71,5 @@ const campaignConfig:CrudConfig<CampaignDto,CampaignDraft,CreateMevsimCampaignCo
   Fields:CampaignFields,setImage:(d,url)=>({...d,imageUrl:url}),
 };
 export function ContentPage(){
-  return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/><p className="ad-muted">İçerikler gerçek API'ye kaydedilir. Mağaza tarafındaki gösterim bağlantısı sonraki aşamada tamamlanacak.</p><CrudSection config={announcementConfig}/><CrudSection config={campaignConfig}/></>;
+  return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/><p className="ad-muted">Aktif duyuru ve kampanyalar, yayın ayarlarına göre müşteri mağazasında gösterilir.</p><CrudSection config={announcementConfig}/><CrudSection config={campaignConfig}/></>;
 }

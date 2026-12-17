@@ -22,7 +22,7 @@ function BankFields({draft,patch}:FieldProps<BankDraft>) {
   return <><label>Banka adı<input required value={draft.bankName} onChange={e=>patch({bankName:e.target.value,verified:false})}/></label><label>Hesap sahibi<input required value={draft.accountName} onChange={e=>patch({accountName:e.target.value,verified:false})}/></label><label className="ad-full">IBAN<input required value={draft.iban} placeholder="TR…" autoComplete="off" spellCheck={false} onChange={e=>patch({iban:e.target.value,verified:false})}/></label>{orderFields({draft,patch})}<div className="ad-checks ad-full"><label><input type="checkbox" required checked={draft.verified} onChange={e=>patch({verified:e.target.checked})}/>Banka ve hesap bilgilerini doğruladım.</label></div></>;
 }
 const bankConfig:CrudConfig<BankAccountDto,BankDraft,CreateMevsimBankAccountCommand>={
-  title:'Banka hesapları',description:'Gerçek havale hesaplarını ekleyin ve yönetin. Aktif hesaplar API üzerinden müşterilere sunulur; henüz mağaza ekranı bağlı değildir.',
+  title:'Banka hesapları',description:'Gerçek havale hesaplarını ekleyin ve yönetin. Aktif hesaplar sipariş sırasında müşterilere sunulur.',
   singular:'Banka hesabı',addLabel:'Hesap ekle',empty:'Henüz banka hesabı yok.',api:banks,
   blank:()=>({bankName:'',accountName:'',iban:'',sortOrder:'0',isActive:true,verified:false}),
   fromDetail:r=>({bankName:requiredText(r.bankName,'Banka adı'),accountName:requiredText(r.accountName,'Hesap sahibi'),iban:requiredText(r.iban,'IBAN'),sortOrder:orderDraft(r.sortOrder),isActive:requiredFlag(r.isActive),verified:false}),

@@ -2,7 +2,6 @@ export type PageKey = 'home' | 'shop' | 'cart' | 'contact' | 'legal' | 'product'
 export const site = {
   name: 'Mevsim Çiçekçilik', shortName: 'MEVSİM', subtitle: 'ÇİÇEKÇİLİK',
   founded: 1997, tagline: 'Çorum’da her duyguya eşlik eden çiçekler.',
-  demo: true,
   // Public business information; verify current contact and delivery terms before launch.
   whatsapp: '',
   instagram: 'https://www.instagram.com/mevsimcicekcorum/',
