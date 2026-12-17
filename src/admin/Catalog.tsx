@@ -234,7 +234,7 @@ function useDelete<T extends { id: number; name: string }>(remove: (id: number) 
   return { target, setTarget, busy, notice, error, confirm, clear: () => { setNotice(''); setError(''); } };
 }
 function CatalogNotice() {
-  return <p className="ad-muted">Bu ekran canlı API verileriyle çalışır. Mağaza ve sipariş akışı henüz demo verilerini kullanmaktadır.</p>;
+  return <p className="ad-muted">Bu ekran canlı API verileriyle çalışır. Müşteri mağazası ve müşteri sipariş oluşturma akışı henüz demo verilerini kullanır.</p>;
 }
 
 export function Products() {

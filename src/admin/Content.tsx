@@ -1,26 +1,75 @@
-import {useState,type FormEvent} from 'react';
-import {Plus,Trash2,ArrowUp,ArrowDown} from 'lucide-react';
-import {useDemo,saveContent,newId} from '../demo/store';
-import type {Announcement,Campaign} from '../demo/types';
-import {Head,Notice,Empty,message} from './shared';
-const destinations=[{value:'',label:'Buton yok'},{value:'/cicekler',label:'Çiçek mağazası'},{value:'/iletisim',label:'İletişim'},{value:'/',label:'Ana sayfa'}];
-function move<T>(list:T[],i:number,step:number):T[]{const next=[...list],j=i+step;if(j<0||j>=next.length)return next;[next[i],next[j]]=[next[j],next[i]];return next;}
+import type { AnnouncementDto, CreateMevsimAnnouncementCommand, CampaignDto, CreateMevsimCampaignCommand, MevsimCampaignPlacement } from '../api/generated/models';
+import { announcements, campaigns, requiredFlag, requiredText, optionalText, localIstanbul, isoIstanbul, displayDate, timeMillis } from './operationsApi';
+import { imageUrl, previewUrl, orderNumber } from './catalogApi';
+import { CrudSection, type CrudConfig, type FieldProps } from './LiveAdmin';
+import { Head } from './shared';
+
+type Orderable={sortOrder:string;isActive:boolean};
+function sortDraft(value?:number){
+  if(!Number.isInteger(value))throw new Error('Sunucudan sıralama bilgisi eksik döndü.');
+  return String(value);
+}
+function OrderAndActive<T extends Orderable>({draft,patch}:FieldProps<T>){
+  return <><label>Sıra<input required type="number" step="1" value={draft.sortOrder} onChange={e=>patch({sortOrder:e.target.value} as Partial<T>)}/></label><div className="ad-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e=>patch({isActive:e.target.checked} as Partial<T>)}/>Aktif</label></div></>;
+}
+type AnnouncementDraft=Orderable&{text:string};
+function AnnouncementFields({draft,patch}:FieldProps<AnnouncementDraft>){
+  return <><label className="ad-full">Duyuru metni<input required value={draft.text} onChange={e=>patch({text:e.target.value})}/></label><OrderAndActive draft={draft} patch={patch}/><div className="ad-full ad-announcement-preview">{draft.text||'Duyuru önizlemesi'}</div></>;
+}
+const announcementConfig:CrudConfig<AnnouncementDto,AnnouncementDraft,CreateMevsimAnnouncementCommand>={
+  title:'Üst duyuru bandı',description:'Aktif duyuruları ve gösterim sırasını yönetin.',singular:'Duyuru',addLabel:'Duyuru ekle',empty:'Henüz duyuru yok.',api:announcements,
+  blank:()=>({text:'',isActive:true,sortOrder:'0'}),
+  fromDetail:r=>({text:requiredText(r.text,'Duyuru metni'),isActive:requiredFlag(r.isActive),sortOrder:sortDraft(r.sortOrder)}),
+  command:d=>({text:requiredText(d.text,'Duyuru metni'),isActive:d.isActive,sortOrder:orderNumber(d.sortOrder)}),
+  name:r=>r.text||'Duyuru #'+r.id,summary:r=><span>Sıra: {r.sortOrder??'—'}</span>,Fields:AnnouncementFields,
+};
+type CampaignDraft=Orderable&{title:string;description:string;placement:MevsimCampaignPlacement;imageUrl:string;buttonText:string;buttonUrl:string;startsAt:string;endsAt:string;originalStart:string|null;originalEnd:string|null};
+function originalTime(value:string, original:string|null):string|null{
+  if(!value)return null;
+  // Keep the exact original timestamp (seconds/offset included) unless the operator edits it.
+  return original&&localIstanbul(original)===value?original:isoIstanbul(value);
+}
+function buttonLink(value:string){
+  const raw=value.trim();
+  if(!raw)return null;
+  if(raw.startsWith('/')&&!raw.startsWith('//')&&!/[\\\x00-\x20]/.test(raw))return raw;
+  try{return imageUrl(raw);}catch{throw new Error('Buton hedefi geçerli bir mağaza yolu veya HTTP(S) bağlantısı olmalı.');}
+}
+function CampaignFields({draft,patch}:FieldProps<CampaignDraft>){
+  const src=previewUrl(draft.imageUrl);
+  return <>
+    <label>Başlık<input required value={draft.title} onChange={e=>patch({title:e.target.value})}/></label>
+    <label>Gösterim yeri<select aria-label="Gösterim yeri" value={draft.placement} onChange={e=>patch({placement:e.target.value as MevsimCampaignPlacement})}><option value="Banner">Ana sayfa banner</option><option value="Popup">Popup</option></select></label>
+    <label className="ad-full">Kampanya metni<textarea rows={3} value={draft.description} onChange={e=>patch({description:e.target.value})}/></label>
+    <label>Buton metni<input value={draft.buttonText} onChange={e=>patch({buttonText:e.target.value})}/></label>
+    <label>Buton hedefi<input placeholder="/cicekler" list="ad-campaign-destinations" value={draft.buttonUrl} onChange={e=>patch({buttonUrl:e.target.value})}/></label>
+    <datalist id="ad-campaign-destinations"><option value="/cicekler"/><option value="/iletisim"/><option value="/"/></datalist>
+    <label>Başlangıç (Türkiye saati)<input type="datetime-local" value={draft.startsAt} onChange={e=>patch({startsAt:e.target.value})}/></label>
+    <label>Bitiş (Türkiye saati)<input type="datetime-local" value={draft.endsAt} onChange={e=>patch({endsAt:e.target.value})}/></label>
+    <OrderAndActive draft={draft} patch={patch}/>
+    <label className="ad-full">Görsel adresi<input type="url" value={draft.imageUrl} placeholder="https://…" onChange={e=>patch({imageUrl:e.target.value})}/></label>
+    <div className="ad-full ad-campaign-preview">{src&&<img className="ad-live-campaign-img" src={src} alt="Kampanya görseli" referrerPolicy="no-referrer"/>}<small>{draft.placement==='Popup'?'POPUP':'KAMPANYA'}</small><strong>{draft.title||'Kampanya başlığı'}</strong><p>{draft.description||'Kampanya açıklaması'}</p>{draft.buttonUrl&&draft.buttonText&&<span>{draft.buttonText}</span>}</div>
+  </>;
+}
+const campaignConfig:CrudConfig<CampaignDto,CampaignDraft,CreateMevsimCampaignCommand>={
+  title:'Kampanyalar ve popup',description:'Banner veya popup seçin, isterseniz yayın başlangıç ve bitişi belirleyin. Revizyon sunucu tarafından yönetilir.',
+  singular:'Kampanya',addLabel:'Kampanya ekle',empty:'Henüz kampanya yok.',api:campaigns,
+  blank:()=>({title:'',description:'',placement:'Popup',imageUrl:'',buttonText:'',buttonUrl:'',startsAt:'',endsAt:'',originalStart:null,originalEnd:null,isActive:false,sortOrder:'0'}),
+  fromDetail:r=>{
+    if(r.placement!=='Popup'&&r.placement!=='Banner')throw new Error('Sunucudan geçersiz kampanya yerleşimi döndü.');
+    return {title:requiredText(r.title,'Başlık'),description:r.description??'',placement:r.placement,imageUrl:r.imageUrl??'',buttonText:r.buttonText??'',buttonUrl:r.buttonUrl??'',
+      startsAt:localIstanbul(r.startsAt),endsAt:localIstanbul(r.endsAt),originalStart:r.startsAt??null,originalEnd:r.endsAt??null,isActive:requiredFlag(r.isActive),sortOrder:sortDraft(r.sortOrder)};
+  },
+  command:d=>{
+    const startsAt=originalTime(d.startsAt,d.originalStart),endsAt=originalTime(d.endsAt,d.originalEnd);
+    if(startsAt&&endsAt&&timeMillis(startsAt)>=timeMillis(endsAt))throw new Error('Kampanya bitişi başlangıçtan sonra olmalı.');
+    const buttonUrl=buttonLink(d.buttonUrl),buttonText=optionalText(d.buttonText);
+    if((buttonUrl&&!buttonText)||(!buttonUrl&&buttonText))throw new Error('Buton metni ve hedefi birlikte belirleyin veya ikisini boş bırakın.');
+    return {title:requiredText(d.title,'Başlık'),description:optionalText(d.description),placement:d.placement,imageUrl:imageUrl(d.imageUrl),buttonText,buttonUrl,startsAt,endsAt,isActive:d.isActive,sortOrder:orderNumber(d.sortOrder)};
+  },
+  name:r=>r.title||'Kampanya #'+r.id,summary:r=><><span>{r.placement==='Banner'?'Banner':r.placement==='Popup'?'Popup':'—'}</span><span>Sıra: {r.sortOrder??'—'}</span><span>Revizyon: {r.revision??'—'}</span>{(r.startsAt||r.endsAt)&&<span>{displayDate(r.startsAt)} – {displayDate(r.endsAt)}</span>}</>,
+  Fields:CampaignFields,setImage:(d,url)=>({...d,imageUrl:url}),
+};
 export function ContentPage(){
- const data=useDemo();
- const [announcements,setAnnouncements]=useState<Announcement[]>(()=>structuredClone(data.announcements));
- const [campaigns,setCampaigns]=useState<Campaign[]>(()=>structuredClone(data.campaigns));
- const [info,setInfo]=useState('');
- const patchAnnouncement=(id:string,patch:Partial<Announcement>)=>setAnnouncements(old=>old.map(a=>a.id===id?{...a,...patch}:a));
- const patchCampaign=(id:string,patch:Partial<Campaign>)=>setCampaigns(old=>old.map(c=>c.id===id?{...c,...patch}:c));
- function save(e:FormEvent){e.preventDefault();try{saveContent(announcements,campaigns);setInfo('İçerikler kaydedildi ve mağazaya yansıtıldı.');}catch(e){setInfo(message(e));}}
- return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/>
- <form className="ad-content-form" onSubmit={save}>
- <section className="ad-panel ad-section"><div className="ad-section-head"><h2>Üst duyuru bandı</h2><button type="button" className="ad-button secondary" onClick={()=>setAnnouncements(old=>[...old,{id:newId(),text:'',active:true}])}><Plus size={17}/> Duyuru ekle</button></div><p className="ad-muted">Aktif duyurular üst bantta sağdan sola kesintisiz kayar. Tek duyuru da kayar; hepsi kapalıysa bant gizlenir.</p>
- {!announcements.length&&<Empty>Henüz duyuru yok.</Empty>}
- {announcements.map((a,i)=><div className="ad-content-card" key={a.id}><div className="ad-section-head"><h3>Duyuru {i+1}</h3><div className="ad-actions"><button type="button" className="ad-icon" disabled={i===0} aria-label={`Duyuru ${i+1} yukarı`} onClick={()=>setAnnouncements(old=>move(old,i,-1))}><ArrowUp size={16}/></button><button type="button" className="ad-icon" disabled={i===announcements.length-1} aria-label={`Duyuru ${i+1} aşağı`} onClick={()=>setAnnouncements(old=>move(old,i,1))}><ArrowDown size={16}/></button><button type="button" className="ad-icon red" aria-label={`Duyuru ${i+1} sil`} onClick={()=>setAnnouncements(old=>old.filter(x=>x.id!==a.id))}><Trash2 size={17}/></button></div></div><label>Duyuru metni<input required maxLength={160} value={a.text} onChange={e=>patchAnnouncement(a.id,{text:e.target.value})}/></label><div className="ad-checks"><label><input type="checkbox" checked={a.active} onChange={e=>patchAnnouncement(a.id,{active:e.target.checked})}/> Yayınla</label></div><div className="ad-announcement-preview">{a.text||'Duyuru önizlemesi'}</div></div>)}
- </section>
- <section className="ad-panel ad-section"><div className="ad-section-head"><h2>Kampanyalar ve popup</h2><button type="button" className="ad-button secondary" onClick={()=>setCampaigns(old=>[...old,{id:newId(),revision:'',title:'',text:'',placement:'popup',active:false,href:'/cicekler',buttonText:'Keşfet'}])}><Plus size={17}/> Kampanya ekle</button></div><p className="ad-muted">Ana sayfada aktif banner'lar gösterilir. İlk aktif popup ana sayfada ziyaret başına bir kez açılır; ödeme sırasında açılmaz.</p>
- {!campaigns.length&&<Empty>Henüz kampanya yok.</Empty>}
- {campaigns.map((c,i)=><div className="ad-content-card" key={c.id}><div className="ad-section-head"><h3>{c.title||`Kampanya ${i+1}`}</h3><div className="ad-actions"><button type="button" className="ad-icon" disabled={i===0} aria-label={`Kampanya ${i+1} yukarı`} onClick={()=>setCampaigns(old=>move(old,i,-1))}><ArrowUp size={16}/></button><button type="button" className="ad-icon" disabled={i===campaigns.length-1} aria-label={`Kampanya ${i+1} aşağı`} onClick={()=>setCampaigns(old=>move(old,i,1))}><ArrowDown size={16}/></button><button type="button" className="ad-icon red" aria-label={`Kampanya ${i+1} sil`} onClick={()=>setCampaigns(old=>old.filter(x=>x.id!==c.id))}><Trash2 size={17}/></button></div></div><div className="ad-form-grid"><label>Başlık<input required maxLength={100} value={c.title} onChange={e=>patchCampaign(c.id,{title:e.target.value})}/></label><label>Gösterim yeri<select value={c.placement} onChange={e=>patchCampaign(c.id,{placement:e.target.value as Campaign['placement']})}><option value="banner">Ana sayfa banner</option><option value="popup">Popup</option></select></label><label className="ad-full">Kampanya metni<textarea required rows={3} maxLength={500} value={c.text} onChange={e=>patchCampaign(c.id,{text:e.target.value})}/></label><label>Buton hedefi<select value={c.href} onChange={e=>patchCampaign(c.id,{href:e.target.value})}>{destinations.map(d=><option key={d.value} value={d.value}>{d.label}</option>)}</select></label>{c.href&&<label>Buton metni<input required maxLength={40} value={c.buttonText} onChange={e=>patchCampaign(c.id,{buttonText:e.target.value})}/></label>}</div><div className="ad-checks"><label><input type="checkbox" checked={c.active} onChange={e=>patchCampaign(c.id,{active:e.target.checked})}/> Yayınla</label></div><div className="ad-campaign-preview"><small>{c.placement==='popup'?'POPUP':'KAMPANYA'}</small><strong>{c.title||'Kampanya başlığı'}</strong><p>{c.text||'Kampanya açıklaması'}</p>{c.href&&<span>{c.buttonText||'Buton metni'}</span>}</div></div>)}
- </section><div className="ad-panel ad-section"><div className="ad-actions"><button className="ad-button">İçerikleri kaydet</button><button type="button" className="ad-button secondary" onClick={()=>{setAnnouncements(structuredClone(data.announcements));setCampaigns(structuredClone(data.campaigns));setInfo('');}}>Değişiklikleri geri al</button></div>{info&&<Notice>{info}</Notice>}</div></form></>;
+  return <><Head title="Duyuru ve kampanyalar" desc="Üst duyuru bandını, ana sayfa kampanyalarını ve açılır pencereleri yönetin."/><p className="ad-muted">İçerikler gerçek API'ye kaydedilir. Mağaza tarafındaki gösterim bağlantısı sonraki aşamada tamamlanacak.</p><CrudSection config={announcementConfig}/><CrudSection config={campaignConfig}/></>;
 }

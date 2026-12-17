@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Flower2, LockKeyhole, LogOut } from 'lucide-react';
 import { site } from '../site';
@@ -18,6 +18,7 @@ export function LoginPage() {
   const notice = useSyncExternalStore(subscribe, getNotice, getNotice);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const candidate: unknown = location.state?.returnTo;
@@ -25,13 +26,13 @@ export function LoginPage() {
   if (user) return <Navigate to={target} replace/>;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
-    setBusy(true); setError('');
+    if (pending.current || !email.trim() || !password) return;
+    pending.current = true; setBusy(true); setError('');
     try { await login({ email: email.trim(), password }); }
     catch (err) { setError(describeError(err)); }
-    finally { setPassword(''); setBusy(false); }
+    finally { pending.current = false; setPassword(''); setBusy(false); }
   }
-  return <main className="auth-shell"><div className="auth-card"><Link className="auth-back" to="/"><ArrowLeft size={16}/> Mağazaya dön</Link><div className="auth-brand"><Flower2 size={32} strokeWidth={1.3}/><span>{site.shortName}<small>{site.subtitle}</small></span></div><div className="auth-heading"><p>İŞLETME YÖNETİMİ</p><h1>Yönetici girişi</h1><span>Yetkili hesabınızla devam edin.</span></div>{notice && <p className="auth-notice" role="status">{notice}</p>}{error && <p className="auth-error" role="alert">{error}</p>}<form className="auth-form" onSubmit={submit}><label className="auth-field"><span>E-posta</span><input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} disabled={busy} placeholder="E-posta adresiniz"/></label><PasswordField label="Parola" value={password} onChange={setPassword} autoComplete="current-password" disabled={busy}/><button className="auth-submit" type="submit" disabled={busy || !email.trim() || !password}>{busy ? 'Giriş yapılıyor…' : 'Giriş yap'}</button></form><p className="auth-foot"><LockKeyhole size={14}/> Oturumunuz yalnızca bu sayfa açıkken saklanır.</p><p className="auth-signature">megriva.</p></div></main>;
+  return <main className="auth-shell"><div className="auth-card"><Link className="auth-back" to="/"><ArrowLeft size={16}/> Mağazaya dön</Link><div className="auth-brand"><Flower2 size={32} strokeWidth={1.3}/><span>{site.shortName}<small>{site.subtitle}</small></span></div><div className="auth-heading"><p>İŞLETME YÖNETİMİ</p><h1>Yönetici girişi</h1><span>Yetkili hesabınızla devam edin.</span></div>{notice && <p className="auth-notice" role="status">{notice}</p>}{error && <p className="auth-error" role="alert">{error}</p>}<form className="auth-form" onSubmit={submit}><label className="auth-field"><span>E-posta</span><input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} disabled={busy} placeholder="E-posta adresiniz"/></label><PasswordField label="Parola" value={password} onChange={setPassword} autoComplete="current-password" disabled={busy}/><button className="auth-submit" type="submit" disabled={busy || !email.trim() || !password}>{busy ? 'Giriş yapılıyor…' : 'Giriş yap'}</button></form><p className="auth-foot"><LockKeyhole size={14}/> Oturumunuz yalnızca yönetim alanı açıkken saklanır.</p><p className="auth-signature">megriva.</p></div></main>;
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {

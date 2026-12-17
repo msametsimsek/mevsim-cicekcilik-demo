@@ -1,0 +1,37 @@
+.ad-live-heading{flex-wrap:wrap}
+.ad-live-fieldset{border:0;min-width:0;padding:0;margin:0}
+.ad-live-editor{min-width:0}
+.ad-live-file{display:grid;gap:9px;min-width:0;overflow-wrap:anywhere}
+.ad-live-file input[type=file]{max-width:100%;min-width:0}
+.ad-live-read-error{display:grid;gap:10px}
+.ad-live-loading{padding:15px 0;color:var(--ad-muted)}
+.ad-live-records{display:grid;gap:8px}
+.ad-live-record{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;border:1px solid var(--ad-line);border-radius:9px;padding:13px}
+.ad-live-record-main{min-width:0;overflow-wrap:anywhere}
+.ad-live-record-main>strong{display:block;font-size:14px;font-weight:600}
+.ad-live-record-meta{color:var(--ad-muted);font-size:12px;display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:5px;align-items:center}
+.ad-live-pagination>span{margin-right:auto}
+.ad-live-form-action{display:grid;gap:12px;margin-top:8px;border:1px solid var(--ad-line);border-radius:9px;padding:14px;background:#f9faf8}
+.ad-live-history{display:grid;gap:8px}
+.ad-live-history-item{border-bottom:1px solid var(--ad-line);padding:8px 0;display:grid;gap:4px}
+.ad-live-history-item:last-child{border:0}
+.ad-live-note{color:var(--ad-muted);font-size:12px;overflow-wrap:anywhere}
+.ad-live-table .ad-order-no{overflow-wrap:anywhere}
+.ad-shell .ad-live-record .ad-icon:disabled,.ad-shell .ad-live-editor .ad-icon:disabled{opacity:.45;cursor:not-allowed}
+.ad-live-filters .ad-search{min-width:180px}
+.ad-live-date-filters{display:flex;flex-wrap:wrap;gap:8px}
+.ad-live-date-filters label{display:grid;gap:4px;font-size:12px;color:var(--ad-muted)}
+@media(max-width:767px){
+ .ad-live-record{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:11px}
+ .ad-live-record .ad-actions{grid-column:2;justify-content:flex-end}
+ .ad-live-record-main{grid-row:span 2}
+ .ad-live-heading .ad-actions{flex-wrap:wrap}
+ .ad-filters.ad-live-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .ad-live-filters .ad-search{min-width:0;max-width:none}
+ .ad-filters.ad-live-filters select{width:100%;min-width:0;font-size:12px}
+ .ad-live-filters .ad-button{width:100%}
+ .ad-live-date-filters{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ad-live-date-filters input{width:100%;min-width:0}
+ .ad-live-form-action{padding:10px}
+}
+.ad-live-campaign-img{width:100%;max-height:180px;object-fit:cover;border-radius:7px}
