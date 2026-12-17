@@ -1,13 +1,313 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { LayoutDashboard, ShoppingBag, Flower2, Layers, Landmark, Truck, Settings, ArrowUpRight, Plus, Pencil, Trash2, Search, Menu, X, ChevronLeft } from 'lucide-react';
-import { useDemo, updateDemo, newId, setPayment, setOrderStatus, clearDemo } from '../demo/store';
-import { orderLabels, paymentLabels, type Product, type Order, type OrderStatus, type PaymentStatus, type Bank, type Zone } from '../demo/types';
-import { colors, sizes } from '../components/catalog';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ImageOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { describeError } from '../api/response';
+import type { AdminProductGetListParams, CreateMevsimCategoryCommand, CreateMevsimProductCommand } from '../api/generated/models';
 import { format } from '../components/cart';
-import { asset } from '../site';
-import { dates, money, message, Head, Badge, Notice, Empty } from './shared';
-const blank=():Product=>({key:newId(),name:'',photo:'/images/hero-960.webp',alt:'',occasions:[],color:'multicolore',prices:[0,0,0],text:'',active:true,featured:false});
-function ProductEditor({product,onClose}:{product:Product;onClose:()=>void}){const {categories}=useDemo();const [p,setP]=useState(product),[prices,setPrices]=useState(product.prices.map(n=>String(n/100))),[info,setInfo]=useState(''),[loading,setLoading]=useState(false);const patch=(v:Partial<Product>)=>setP(old=>({...old,...v}));function save(e:FormEvent){e.preventDefault();try{const nums=prices.map(money);if(!p.name.trim()||!p.text.trim()||!p.occasions.length||nums.some(n=>!Number.isSafeInteger(n)||n<=0))throw Error('Ad, açıklama, kategori ve geçerli pozitif fiyatlar zorunlu.');updateDemo(d=>({...d,products:d.products.some(x=>x.key===p.key)?d.products.map(x=>x.key===p.key?{...p,name:p.name.trim(),alt:p.name.trim(),prices:nums}:x):[...d.products,{...p,name:p.name.trim(),alt:p.name.trim(),prices:nums}]}));onClose();}catch(e){setInfo(message(e));}}return <form className="ad-panel ad-section ad-editor" onSubmit={save}><div className="ad-section-head"><h2>Ürün bilgileri</h2><button type="button" className="ad-icon" onClick={onClose} aria-label="Kapat"><X size={20}/></button></div><div className="ad-form-grid"><label>Ürün adı<input required value={p.name} maxLength={100} onChange={e=>patch({name:e.target.value})}/></label><label>Renk<select value={p.color} onChange={e=>patch({color:e.target.value})}>{colors.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}</select></label><label className="ad-full">Açıklama<textarea required rows={3} maxLength={1000} value={p.text} onChange={e=>patch({text:e.target.value})}/></label><fieldset className="ad-full"><legend>Kategoriler</legend><div className="ad-checks">{categories.map(c=><label key={c.key}><input type="checkbox" checked={p.occasions.includes(c.key)} onChange={e=>patch({occasions:e.target.checked?[...p.occasions,c.key]:p.occasions.filter(x=>x!==c.key)})}/>{c.label}</label>)}</div></fieldset><div className="ad-full ad-price-grid">{sizes.map((s,i)=><label key={s}>{s} boy (TL)<input type="number" min="0.01" max="1000000" step="0.01" required value={prices[i]} onChange={e=>setPrices(old=>old.map((v,j)=>j===i?e.target.value:v))}/></label>)}</div><div className="ad-full ad-image-field"><img src={asset(p.photo)} alt="Ürün önizlemesi"/><label>Ürün görseli (JPG, PNG, WebP; en fazla 300 KB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>300*1024){setInfo('Görsel JPG, PNG veya WebP ve en fazla 300 KB olmalı.');return;}setLoading(true);const r=new FileReader();r.onload=()=>{patch({photo:String(r.result)});setLoading(false);setInfo('');};r.onerror=()=>{setLoading(false);setInfo('Görsel okunamadı.');};r.readAsDataURL(f);}}/></label></div><div className="ad-checks ad-full"><label><input type="checkbox" checked={p.active} onChange={e=>patch({active:e.target.checked})}/> Mağazada yayınla</label><label><input type="checkbox" checked={p.featured} onChange={e=>patch({featured:e.target.checked})}/> Öne çıkar</label></div></div>{info&&<Notice>{info}</Notice>}<div className="ad-actions"><button className="ad-button" disabled={loading}>Kaydet</button><button className="ad-button secondary" type="button" onClick={onClose}>Vazgeç</button></div></form>}
-export function Products(){const {products,categories}=useDemo();const [q,setQ]=useState(''),[editing,setEditing]=useState<Product|null>(null),[info,setInfo]=useState('');return <><Head title="Ürünler" desc="Ürünleri, boyut fiyatlarını ve yayın durumunu yönetin." action={<button className="ad-button" onClick={()=>setEditing(blank())}><Plus size={17}/> Yeni ürün</button>}/>{editing&&<ProductEditor key={editing.key} product={editing} onClose={()=>setEditing(null)}/>}<label className="ad-search"><Search size={17}/><input placeholder="Ürün ara" value={q} onChange={e=>setQ(e.target.value)}/></label>{info&&<Notice>{info}</Notice>}<div className="ad-panel ad-table-wrap"><table><thead><tr><th>Ürün</th><th>Kategoriler</th><th>Başlangıç fiyatı</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>{products.filter(p=>p.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))).map(p=><tr key={p.key}><td><div className="ad-product-cell"><img src={asset(p.photo)} alt=""/><div><strong>{p.name}</strong><small>{p.featured?'Öne çıkan':''}</small></div></div></td><td>{categories.filter(c=>p.occasions.includes(c.key)).map(c=>c.label).join(', ')||'—'}</td><td>{format(p.prices[0])}</td><td><Badge value={p.active?'paid':'cancelled'}>{p.active?'Yayında':'Pasif'}</Badge></td><td><div className="ad-actions"><button className="ad-icon" aria-label={`${p.name} düzenle`} onClick={()=>setEditing(p)}><Pencil size={16}/></button><button className="ad-icon red" aria-label={`${p.name} sil`} onClick={()=>{if(window.confirm(`${p.name} silinsin mi? Eski siparişler korunur.`)){try{updateDemo(d=>({...d,products:d.products.filter(x=>x.key!==p.key)}));if(editing?.key===p.key)setEditing(null);}catch(e){setInfo(message(e));}}}}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table>{!products.filter(p=>p.name.toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))).length&&<Empty>Ürün bulunamadı.</Empty>}</div></>}
-export function Categories(){const {categories,products}=useDemo();const [name,setName]=useState(''),[key,setKey]=useState(''),[info,setInfo]=useState('');function save(e:FormEvent){e.preventDefault();try{const label=name.trim();if(!label||categories.some(c=>c.key!==key&&c.label.toLocaleLowerCase('tr')===label.toLocaleLowerCase('tr')))throw Error('Benzersiz kategori adı girin.');updateDemo(d=>({...d,categories:key?d.categories.map(c=>c.key===key?{...c,label}:c):[...d.categories,{key:newId(),label}]}));setKey('');setName('');setInfo('Kategori kaydedildi.');}catch(e){setInfo(message(e));}}return <><Head title="Kategoriler" desc="Mağaza filtrelerini ve özel gün kategorilerini düzenleyin."/><form className="ad-panel ad-section" onSubmit={save}><h2>{key?'Kategori düzenle':'Yeni kategori'}</h2><div className="ad-actions"><label className="ad-grow">Kategori adı<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><button className="ad-button">Kaydet</button>{key&&<button type="button" className="ad-button secondary" onClick={()=>{setKey('');setName('');}}>Vazgeç</button>}</div>{info&&<Notice>{info}</Notice>}</form><div className="ad-panel ad-table-wrap"><table><thead><tr><th>Kategori</th><th>Ürün sayısı</th><th>İşlem</th></tr></thead><tbody>{categories.map(c=><tr key={c.key}><td>{c.label}</td><td>{products.filter(p=>p.occasions.includes(c.key)).length}</td><td><div className="ad-actions"><button className="ad-icon" aria-label="Düzenle" onClick={()=>{setKey(c.key);setName(c.label);}}><Pencil size={16}/></button><button className="ad-icon red" aria-label="Sil" onClick={()=>{if(!window.confirm('Kategori silinsin mi? Ürünler silinmez.'))return;try{updateDemo(d=>({...d,categories:d.categories.filter(x=>x.key!==c.key),products:d.products.map(p=>({...p,occasions:p.occasions.filter(k=>k!==c.key)}))}));if(key===c.key){setKey('');setName('');}}catch(e){setInfo(message(e));}}}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div></>}
+import { Badge, Empty, Head, Notice } from './shared';
+import {
+  blankCategory, blankProduct, blankVariant, categoryCommand, categoryDraft, checkImage,
+  deleteCategory, deleteProduct, getCategory, getProduct, IMAGE_TYPES, isUncertain,
+  listCategories, listProducts, mutationError, PAGE_SIZE, previewUrl, productCommand,
+  productDraft, saveCategory, saveProduct, uploadImage,
+  type CatalogCategory, type CatalogProduct, type CategoryDraft, type ProductDraft,
+} from './catalogApi';
+import './catalog.css';
+
+type Load<T> = { request: () => Promise<T>; data?: T; error?: string };
+function useLoad<T>(request: () => Promise<T>) {
+  const [state, setState] = useState<Load<T> | null>(null);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setState(null);
+    Promise.resolve().then(request).then(data => {
+      if (active) setState({ request, data });
+    }).catch(error => { if (active) setState({ request, error: describeError(error) }); });
+    return () => { active = false; };
+  }, [request, revision]);
+  const current = state?.request === request ? state : null;
+  return { data: current?.data, error: current?.error, loading: !current,
+    reload: () => { setState(null); setRevision(v => v + 1); } };
+}
+
+function Loading({ text = 'Veriler yükleniyor…' }: { text?: string }) {
+  return <section className="ad-panel ad-section" role="status">{text}</section>;
+}
+function LoadError({ error, retry }: { error: string; retry: () => void }) {
+  return <section className="ad-panel ad-section"><p className="auth-error" role="alert">{error}</p><button className="ad-button secondary" onClick={retry}>Tekrar dene</button></section>;
+}
+function Thumbnail({ url, alt = '' }: { url?: string | null; alt?: string }) {
+  const src = previewUrl(url);
+  const [failed, setFailed] = useState<string | null>(null);
+  return src && failed !== src
+    ? <img src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(src)}/>
+    : <span className="ad-catalog-placeholder" aria-label="Görsel yok"><ImageOff size={20}/></span>;
+}
+
+function ImageField({ value, file, setFile, setUrl, disabled }: {
+  value: string; file: File | null; setFile: (file: File | null) => void; setUrl: (v: string) => void; disabled: boolean;
+}) {
+  const [localUrl, setLocalUrl] = useState('');
+  const [error, setError] = useState('');
+  const [failed, setFailed] = useState('');
+  useEffect(() => {
+    if (!file) { setLocalUrl(''); return; }
+    const objectUrl = URL.createObjectURL(file);
+    setLocalUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  const src = file ? localUrl : previewUrl(value);
+  return <div className="ad-full ad-catalog-image">
+    <div className="ad-catalog-preview">
+      {src && failed !== src ? <img src={src} alt="Görsel önizlemesi" referrerPolicy="no-referrer" onError={() => setFailed(src)}/> : <ImageOff size={25}/>}
+    </div>
+    <div className="ad-catalog-image-fields">
+      <label>Görsel yükle <small className="ad-muted">JPG, PNG, WebP veya GIF · en fazla 5 MB</small>
+        <input type="file" accept={IMAGE_TYPES} disabled={disabled} onChange={e => {
+          const selected = e.target.files?.[0];
+          e.target.value = '';
+          if (!selected) return;
+          try { checkImage(selected); setFile(selected); setError(''); }
+          catch (err) { setError(describeError(err)); }
+        }}/>
+      </label>
+      {file && <div className="ad-actions"><span className="ad-muted">{file.name} · Kaydederken yüklenecek</span><button className="ad-button secondary" type="button" disabled={disabled} onClick={() => setFile(null)}>Seçimi kaldır</button></div>}
+      <label>Mevcut görsel adresi<input type="url" placeholder="https://…" value={value} disabled={disabled || !!file} onChange={e => setUrl(e.target.value)}/></label>
+      {error && <p role="alert" className="auth-error">{error}</p>}
+    </div>
+  </div>;
+}
+
+// File upload is deferred until Save. If only the record save fails, retain the returned URL.
+function useEditorSave<D extends CategoryDraft, C>(initial: D, toCommand: (draft: D) => C, persist: (command: C) => Promise<unknown>, onSaved: () => void) {
+  const [draft, setDraft] = useState(initial);
+  const [file, setFile] = useState<File | null>(null);
+  const [phase, setPhase] = useState('');
+  const [error, setError] = useState('');
+  const [locked, setLocked] = useState(false);
+  const inFlight = useRef(false);
+  const patch = (changes: Partial<D>) => setDraft(previous => ({ ...previous, ...changes }));
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (inFlight.current || locked) return;
+    inFlight.current = true;
+    setError('');
+    try {
+      // Validate every form field before uploading a file.
+      let command = toCommand(file ? { ...draft, imageUrl: '' } : draft);
+      if (file) {
+        setPhase('Görsel yükleniyor…');
+        const url = await uploadImage(file);
+        patch({ imageUrl: url } as Partial<D>);
+        setFile(null);
+        command = toCommand({ ...draft, imageUrl: url });
+      }
+      setPhase('Kaydediliyor…');
+      await persist(command);
+      onSaved();
+    } catch (err) {
+      setError(mutationError(err));
+      // A timeout, network loss or ambiguous server reply could mean the write committed.
+      if (isUncertain(err)) setLocked(true);
+    } finally {
+      inFlight.current = false;
+      setPhase('');
+    }
+  }
+  return { draft, patch, file, setFile, phase, error, locked, submit };
+}
+function EditorActions({ phase, locked, pendingConfirmation = false, onClose }: { phase: string; locked: boolean; pendingConfirmation?: boolean; onClose: () => void }) {
+  return <div className="ad-actions">
+    <button className="ad-button" type="submit" disabled={!!phase || locked || pendingConfirmation}>{phase || 'Kaydet'}</button>
+    <button className="ad-button secondary" type="button" disabled={!!phase} onClick={onClose}>{locked ? 'Kapat ve listeyi kontrol et' : 'Vazgeç'}</button>
+  </div>;
+}
+function CommonFields({ draft, patch }: { draft: CategoryDraft; patch: (p: Partial<CategoryDraft>) => void }) {
+  return <>
+    <label>Ad<input required value={draft.name} onChange={e => patch({ name: e.target.value })}/></label>
+    <label>Adres adı (slug)<input value={draft.slug} placeholder="Boşsa sunucu oluşturur" onChange={e => patch({ slug: e.target.value })}/></label>
+    <label>Sıralama<input type="number" step="1" required value={draft.sortOrder} onChange={e => patch({ sortOrder: e.target.value })}/></label>
+  </>;
+}
+function ProductForm({ initial, categories, id, onClose, onSaved }: {
+  initial: ProductDraft; categories: CatalogCategory[]; id?: number; onClose: () => void; onSaved: () => void;
+}) {
+  const editor = useEditorSave<ProductDraft, CreateMevsimProductCommand>(initial, productCommand, command => saveProduct(command, id), onSaved);
+  const { draft, patch, file, setFile, phase, error, locked } = editor;
+  const [confirmVariant, setConfirmVariant] = useState<string | null>(null);
+  const disabled = !!phase || locked;
+  const updateVariant = (key: string, changes: Partial<ProductDraft['variants'][number]>) =>
+    patch({ variants: draft.variants.map(v => v.key === key ? { ...v, ...changes } : v) });
+  const selectedMissing = draft.categoryIds.filter(value => !categories.some(c => c.id === value));
+  return <form className="ad-panel ad-section ad-editor" onSubmit={e => { if (confirmVariant !== null) e.preventDefault(); else void editor.submit(e); }}>
+    <div className="ad-section-head"><h2>{id === undefined ? 'Yeni ürün' : 'Ürün bilgileri'}</h2><button type="button" className="ad-icon" onClick={onClose} disabled={!!phase} aria-label="Kapat"><X size={20}/></button></div>
+    <fieldset className="ad-form-grid ad-catalog-fieldset" disabled={disabled}>
+      <CommonFields draft={draft} patch={patch}/>
+      <label>Renk<input value={draft.color} placeholder="Örn. Kırmızı" onChange={e => patch({ color: e.target.value })}/></label>
+      <label className="ad-full">Kısa açıklama<input value={draft.shortDescription} onChange={e => patch({ shortDescription: e.target.value })}/></label>
+      <label className="ad-full">Açıklama<textarea rows={3} value={draft.description} onChange={e => patch({ description: e.target.value })}/></label>
+      <fieldset className="ad-full ad-catalog-group"><legend>Kategoriler</legend>
+        <div className="ad-checks">
+          {categories.map(c => <label key={c.id}><input type="checkbox" checked={draft.categoryIds.includes(c.id)} onChange={e => patch({ categoryIds: e.target.checked ? [...draft.categoryIds, c.id] : draft.categoryIds.filter(x => x !== c.id) })}/>{c.name}{c.isActive === false ? ' (pasif)' : ''}</label>)}
+          {selectedMissing.map(value => <label key={value}><input type="checkbox" checked onChange={() => patch({ categoryIds: draft.categoryIds.filter(x => x !== value) })}/>Kayıt #{value} (listede yok)</label>)}
+        </div>
+        {!categories.length && !selectedMissing.length && <p className="ad-muted">Önce Kategoriler ekranından kategori ekleyin.</p>}
+      </fieldset>
+      <fieldset className="ad-full ad-catalog-group"><legend>Varyantlar ve fiyatlar</legend>
+        <div className="ad-catalog-variants">
+          {draft.variants.map(v => <div key={v.key} className="ad-catalog-variant">
+            <label>Varyant adı<input required value={v.name} onChange={e => updateVariant(v.key, { name: e.target.value })}/></label>
+            <label>Fiyat (TL)<input required inputMode="decimal" value={v.price} onChange={e => updateVariant(v.key, { price: e.target.value })}/></label>
+            <label>Sıra<input type="number" step="1" required value={v.sortOrder} onChange={e => updateVariant(v.key, { sortOrder: e.target.value })}/></label>
+            <div className="ad-actions ad-checks"><label><input type="checkbox" checked={v.isActive} onChange={e => updateVariant(v.key, { isActive: e.target.checked })}/>Aktif</label>
+              <button type="button" className="ad-icon red" disabled={draft.variants.length <= 1} aria-label={v.name + ' varyantını kaldır'} onClick={() => {
+                if (v.id === undefined) patch({ variants: draft.variants.filter(x => x.key !== v.key) });
+                else setConfirmVariant(v.key);
+              }}><Trash2 size={16}/></button>
+            </div>
+            {confirmVariant === v.key && <div className="ad-full ad-catalog-confirm"><p>Bu varyant kaydettiğinizde kaldırılacak.</p><div className="ad-actions"><button type="button" className="ad-button danger" onClick={() => { patch({ variants: draft.variants.filter(x => x.key !== v.key) }); setConfirmVariant(null); }}>Kaldır</button><button type="button" className="ad-button secondary" onClick={() => setConfirmVariant(null)}>Vazgeç</button></div></div>}
+          </div>)}
+          <button className="ad-button secondary" type="button" onClick={() => patch({ variants: [...draft.variants, blankVariant('', draft.variants.length)] })}><Plus size={16}/> Varyant ekle</button>
+        </div>
+      </fieldset>
+      <ImageField value={draft.imageUrl} file={file} setFile={setFile} setUrl={imageUrl => patch({ imageUrl })} disabled={disabled}/>
+      <label className="ad-full">Görsel açıklaması (alt metin)<input value={draft.imageAlt} onChange={e => patch({ imageAlt: e.target.value })}/></label>
+      <div className="ad-checks ad-full"><label><input type="checkbox" checked={draft.isActive} onChange={e => patch({ isActive: e.target.checked })}/>Aktif ürün</label><label><input type="checkbox" checked={draft.isFeatured} onChange={e => patch({ isFeatured: e.target.checked })}/>Öne çıkar</label></div>
+    </fieldset>
+    {error && <p className="auth-error" role="alert">{error}</p>}
+    <EditorActions phase={phase} locked={locked} pendingConfirmation={confirmVariant !== null} onClose={onClose}/>
+  </form>;
+}
+function ProductEdit({ id, categories, onClose, onSaved }: {
+  id: number | 'new'; categories: CatalogCategory[]; onClose: () => void; onSaved: () => void;
+}) {
+  const request = useCallback(async () => id === 'new' ? blankProduct() : productDraft(await getProduct(id)), [id]);
+  const detail = useLoad(request);
+  if (detail.loading) return <><Loading text="Ürün bilgileri hazırlanıyor…"/><button className="ad-button secondary" onClick={onClose}>Vazgeç</button></>;
+  if (detail.error || !detail.data) return <><LoadError error={detail.error ?? 'Ürün bulunamadı.'} retry={detail.reload}/><button className="ad-button secondary" onClick={onClose}>Kapat</button></>;
+  return <ProductForm id={id === 'new' ? undefined : id} initial={detail.data} categories={categories} onClose={onClose} onSaved={onSaved}/>;
+}
+function CategoryForm({ id, initial, onClose, onSaved }: { id?: number; initial: CategoryDraft; onClose: () => void; onSaved: () => void }) {
+  const editor = useEditorSave<CategoryDraft, CreateMevsimCategoryCommand>(initial, categoryCommand, command => saveCategory(command, id), onSaved);
+  const { draft, patch, file, setFile, phase, error, locked } = editor;
+  return <form className="ad-panel ad-section" onSubmit={editor.submit}>
+    <div className="ad-section-head"><h2>{id === undefined ? 'Yeni kategori' : 'Kategori düzenle'}</h2><button type="button" className="ad-icon" onClick={onClose} disabled={!!phase} aria-label="Kapat"><X size={20}/></button></div>
+    <fieldset className="ad-form-grid ad-catalog-fieldset" disabled={!!phase || locked}>
+      <CommonFields draft={draft} patch={patch}/>
+      <div className="ad-checks"><label><input type="checkbox" checked={draft.isActive} onChange={e => patch({ isActive: e.target.checked })}/>Aktif kategori</label></div>
+      <ImageField value={draft.imageUrl} file={file} setFile={setFile} setUrl={imageUrl => patch({ imageUrl })} disabled={!!phase || locked}/>
+    </fieldset>
+    {error && <p className="auth-error" role="alert">{error}</p>}
+    <EditorActions phase={phase} locked={locked} onClose={onClose}/>
+  </form>;
+}
+function CategoryEdit({ id, onClose, onSaved }: { id: number | 'new'; onClose: () => void; onSaved: () => void }) {
+  const request = useCallback(async () => id === 'new' ? blankCategory() : categoryDraft(await getCategory(id)), [id]);
+  const detail = useLoad(request);
+  if (detail.loading) return <><Loading text="Kategori bilgileri hazırlanıyor…"/><button className="ad-button secondary" onClick={onClose}>Vazgeç</button></>;
+  if (detail.error || !detail.data) return <><LoadError error={detail.error ?? 'Kategori bulunamadı.'} retry={detail.reload}/><button className="ad-button secondary" onClick={onClose}>Kapat</button></>;
+  return <CategoryForm id={id === 'new' ? undefined : id} initial={detail.data} onClose={onClose} onSaved={onSaved}/>;
+}
+
+function Status({ active }: { active?: boolean }) {
+  return <Badge value={active === true ? 'paid' : active === false ? 'cancelled' : ''}>{active === true ? 'Aktif' : active === false ? 'Pasif' : '—'}</Badge>;
+}
+function RowActions({ name, disabled, onEdit, onDelete }: { name: string; disabled: boolean; onEdit: () => void; onDelete: () => void }) {
+  return <div className="ad-actions"><button className="ad-icon" disabled={disabled} aria-label={name + ' düzenle'} onClick={onEdit}><Pencil size={16}/></button><button className="ad-icon red" disabled={disabled} aria-label={name + ' sil'} onClick={onDelete}><Trash2 size={16}/></button></div>;
+}
+function DeleteConfirmation({ name, children, busy, onCancel, onConfirm }: { name: string; children: ReactNode; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  return <section className="ad-panel ad-section ad-catalog-confirm" aria-label="Silme onayı"><h2>{name} silinsin mi?</h2><p>{children}</p><div className="ad-actions"><button className="ad-button danger" disabled={busy} onClick={onConfirm}>{busy ? 'Siliniyor…' : 'Sil'}</button><button className="ad-button secondary" disabled={busy} onClick={onCancel}>Vazgeç</button></div></section>;
+}
+function useDelete<T extends { id: number; name: string }>(remove: (id: number) => Promise<void>, refresh: () => void) {
+  const [target, setTarget] = useState<T | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  async function confirm() {
+    if (!target || pending.current) return;
+    pending.current = true; setBusy(true); setError(''); setNotice('');
+    try { await remove(target.id); setNotice('Kayıt silindi.'); }
+    catch (e) { setError(mutationError(e)); }
+    finally { setTarget(null); pending.current = false; setBusy(false); refresh(); }
+  }
+  return { target, setTarget, busy, notice, error, confirm, clear: () => { setNotice(''); setError(''); } };
+}
+function CatalogNotice() {
+  return <p className="ad-muted">Bu ekran canlı API verileriyle çalışır. Mağaza ve sipariş akışı henüz demo verilerini kullanmaktadır.</p>;
+}
+
+export function Products() {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState({ search: '', active: '', category: '', page: 0 });
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [notice, setNotice] = useState('');
+  const request = useCallback(() => {
+    const params: AdminProductGetListParams = { 'PageRequest.Page': filter.page, 'PageRequest.PageSize': PAGE_SIZE };
+    if (filter.search) params.Search = filter.search;
+    if (filter.active) params.IsActive = filter.active === 'true';
+    if (filter.category) params.CategoryId = Number(filter.category);
+    return Promise.all([listProducts(params), listCategories()]);
+  }, [filter]);
+  const load = useLoad(request);
+  const refresh = () => { if (filter.page !== 0) setFilter(v => ({ ...v, page: 0 })); else load.reload(); };
+  const deletion = useDelete<CatalogProduct>(deleteProduct, refresh);
+  const blocked = editing !== null || deletion.target !== null;
+  const data = load.data;
+  const page = data?.[0], categories = data?.[1];
+  const startEdit = (id: number | 'new') => { deletion.clear(); setNotice(''); setEditing(id); };
+  const close = () => { setEditing(null); refresh(); };
+  return <>
+    <Head title="Ürünler" desc="Ürünleri, varyant fiyatlarını ve yayın durumunu yönetin." action={<button className="ad-button" disabled={blocked || !categories} onClick={() => startEdit('new')}><Plus size={17}/> Yeni ürün</button>}/>
+    <CatalogNotice/>
+    {notice && <Notice>{notice}</Notice>}
+    {deletion.notice && <Notice>{deletion.notice}</Notice>}{deletion.error && <p className="auth-error" role="alert">{deletion.error}</p>}
+    {editing !== null && categories && <ProductEdit key={editing} id={editing} categories={categories} onClose={close} onSaved={() => { setNotice('Ürün kaydedildi.'); close(); }}/>}
+    {deletion.target && <DeleteConfirmation name={deletion.target.name} busy={deletion.busy} onCancel={() => deletion.setTarget(null)} onConfirm={deletion.confirm}>Ürün sunucudan soft delete ile kaldırılır. Eski siparişler korunur.</DeleteConfirmation>}
+    <form className="ad-filters ad-catalog-filters" onSubmit={e => { e.preventDefault(); setFilter(v => ({ ...v, search: query.trim(), page: 0 })); }}>
+      <label className="ad-search"><Search size={17}/><input aria-label="Ürün ara" placeholder="Ürün ara" value={query} disabled={blocked} onChange={e => setQuery(e.target.value)}/></label>
+      <button className="ad-button secondary" disabled={blocked} type="submit">Ara</button>
+      <select aria-label="Durum filtresi" value={filter.active} disabled={blocked} onChange={e => setFilter(v => ({ ...v, active: e.target.value, page: 0 }))}><option value="">Tüm durumlar</option><option value="true">Aktif</option><option value="false">Pasif</option></select>
+      <select aria-label="Kategori filtresi" value={filter.category} disabled={blocked || !categories} onChange={e => setFilter(v => ({ ...v, category: e.target.value, page: 0 }))}><option value="">Tüm kategoriler</option>{categories?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+      <button className="ad-button secondary" type="button" disabled={blocked || load.loading} onClick={load.reload}>Yenile</button>
+    </form>
+    {load.error ? <LoadError error={load.error} retry={load.reload}/> : load.loading || !page || !categories ? <Loading/> :
+      <>
+        <div className="ad-panel ad-table-wrap ad-catalog-table"><table><thead><tr><th>Ürün</th><th>Kategoriler</th><th>Başlangıç fiyatı</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+          {page.items.map(p => <tr key={p.id}>
+            <td data-label="Ürün"><div className="ad-product-cell"><Thumbnail url={p.imageUrl}/><div><strong>{p.name}</strong>{p.isFeatured && <small>Öne çıkan</small>}</div></div></td>
+            <td data-label="Kategoriler">{p.categories?.map(c => c.name).filter(Boolean).join(', ') || categories.filter(c => p.categoryIds?.includes(c.id)).map(c => c.name).join(', ') || '—'}</td>
+            <td data-label="Başlangıç fiyatı">{typeof p.minPrice === 'number' && Number.isSafeInteger(p.minPrice) ? format(p.minPrice) : '—'}</td>
+            <td data-label="Durum"><Status active={p.isActive}/></td>
+            <td data-label="İşlem"><RowActions name={p.name} disabled={blocked} onEdit={() => startEdit(p.id)} onDelete={() => { setNotice(''); deletion.clear(); deletion.setTarget(p); }}/></td>
+          </tr>)}
+        </tbody></table>{!page.items.length && <Empty>Ürün bulunamadı.</Empty>}</div>
+        <div className="ad-actions ad-catalog-pagination"><span className="ad-muted">Sayfa {page.index + 1}{typeof page.count === 'number' ? ' · ' + page.count + ' kayıt' : ''}</span><button className="ad-button secondary" disabled={blocked || !page.hasPrevious} onClick={() => setFilter(v => ({ ...v, page: Math.max(0, page.index - 1) }))}>Önceki</button><button className="ad-button secondary" disabled={blocked || !page.hasNext} onClick={() => setFilter(v => ({ ...v, page: page.index + 1 }))}>Sonraki</button></div>
+      </>}
+  </>;
+}
+
+export function Categories() {
+  const [query, setQuery] = useState('');
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [notice, setNotice] = useState('');
+  const load = useLoad(listCategories);
+  const deletion = useDelete<CatalogCategory>(deleteCategory, load.reload);
+  const blocked = editing !== null || deletion.target !== null;
+  const rows = load.data?.filter(c => c.name.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr'))) ?? [];
+  const startEdit = (id: number | 'new') => { deletion.clear(); setNotice(''); setEditing(id); };
+  const close = () => { setEditing(null); load.reload(); };
+  return <>
+    <Head title="Kategoriler" desc="Mağaza filtrelerini ve özel gün kategorilerini düzenleyin." action={<button className="ad-button" disabled={blocked || load.loading || !!load.error} onClick={() => startEdit('new')}><Plus size={17}/> Yeni kategori</button>}/>
+    <CatalogNotice/>
+    {notice && <Notice>{notice}</Notice>}
+    {deletion.notice && <Notice>{deletion.notice}</Notice>}{deletion.error && <p className="auth-error" role="alert">{deletion.error}</p>}
+    {editing !== null && <CategoryEdit key={editing} id={editing} onClose={close} onSaved={() => { setNotice('Kategori kaydedildi.'); close(); }}/>}
+    {deletion.target && <DeleteConfirmation name={deletion.target.name} busy={deletion.busy} onCancel={() => deletion.setTarget(null)} onConfirm={deletion.confirm}>Aktif ürünleri bulunan kategori sunucu tarafından silinemez.</DeleteConfirmation>}
+    <div className="ad-filters ad-catalog-filters"><label className="ad-search"><Search size={17}/><input aria-label="Kategori ara" placeholder="Kategori ara" value={query} disabled={blocked} onChange={e => setQuery(e.target.value)}/></label><button className="ad-button secondary" disabled={blocked || load.loading} onClick={load.reload}>Yenile</button></div>
+    {load.error ? <LoadError error={load.error} retry={load.reload}/> : load.loading ? <Loading/> :
+      <div className="ad-panel ad-table-wrap ad-catalog-table"><table><thead><tr><th>Kategori</th><th>Ürün sayısı</th><th>Sıra</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>
+        {rows.map(c => <tr key={c.id}><td data-label="Kategori"><div className="ad-product-cell"><Thumbnail url={c.imageUrl}/><strong>{c.name}</strong></div></td><td data-label="Ürün sayısı">{c.productCount ?? '—'}</td><td data-label="Sıra">{c.sortOrder ?? '—'}</td><td data-label="Durum"><Status active={c.isActive}/></td><td data-label="İşlem"><RowActions name={c.name} disabled={blocked} onEdit={() => startEdit(c.id)} onDelete={() => { setNotice(''); deletion.clear(); deletion.setTarget(c); }}/></td></tr>)}
+      </tbody></table>{!rows.length && <Empty>Kategori bulunamadı.</Empty>}</div>}
+  </>;
+}

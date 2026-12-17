@@ -1,0 +1,33 @@
+import { useEffect, useState } from 'react';
+import { Flower2, Landmark, LayoutDashboard, ShoppingBag } from 'lucide-react';
+import { adminDashboardGetRecentOrders, adminDashboardGetSummary } from '../api/generated/mevsim';
+import type { DashboardSummaryDto, OrderListItemDto } from '../api/generated/models';
+import { authorized } from '../auth/session';
+import { describeError } from '../api/response';
+import { Head, Empty, Badge } from './shared';
+
+const money = (value?: number) => typeof value === 'number' && Number.isSafeInteger(value) ? new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(value / 100) : '—';
+const statusLabels: Record<string, string> = { Received:'Alındı', Preparing:'Hazırlanıyor', Ready:'Hazır', Dispatched:'Dağıtımda', Delivered:'Teslim edildi', Cancelled:'İptal edildi', Pending:'Ödeme bekleniyor', Paid:'Ödendi', Rejected:'Reddedildi', Refunded:'İade edildi' };
+const dateLabel = (value?: string) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('tr-TR', {dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(value)) : '—';
+type Data = { summary: DashboardSummaryDto; orders: OrderListItemDto[] };
+export function ApiDashboard() {
+  const [data,setData] = useState<Data | null>(null);
+  const [error,setError] = useState('');
+  const [attempt,setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setData(null); setError('');
+    Promise.all([authorized(adminDashboardGetSummary, true), authorized(options => adminDashboardGetRecentOrders({Limit:10}, options), true)])
+      .then(([summary,orders]) => {
+        if (!summary || typeof summary !== 'object' || !Array.isArray(orders)) throw new Error('Dashboard yanıtı beklenen biçimde değil.');
+        if (active) setData({summary,orders});
+      }).catch(err => { if (active) setError(describeError(err)); });
+    return () => { active = false; };
+  }, [attempt]);
+  const heading = <Head title="Genel bakış" desc="Sunucudan alınan güncel işletme verileri." action={<button className="ad-button secondary" disabled={!data && !error} onClick={() => {setData(null);setError('');setAttempt(v=>v+1);}}>Yenile</button>}/>;
+  if (error) return <>{heading}<section className="ad-panel ad-section"><p className="auth-error" role="alert">{error}</p><button className="ad-button auth-retry" onClick={() => {setError('');setAttempt(v=>v+1);}}>Tekrar dene</button></section></>;
+  if (!data) return <>{heading}<section className="ad-panel ad-section" role="status">Veriler yükleniyor…</section></>;
+  const {summary,orders}=data;
+  const metrics=[['Toplam sipariş',summary.totalOrderCount??'—',ShoppingBag],['Ödeme bekleyen',summary.pendingPaymentCount??'—',Landmark],['Onaylı ödeme toplamı',money(summary.approvedPaymentTotal),LayoutDashboard],['Aktif ürün',summary.activeProductCount??'—',Flower2],['Bugünkü sipariş',summary.todayOrderCount??'—',ShoppingBag],['Bugünkü ciro',money(summary.todayRevenue),Landmark],['Hazırlanan',summary.preparingOrderCount??'—',ShoppingBag],['İade toplamı',money(summary.refundedTotal),LayoutDashboard]] as const;
+  return <>{heading}<div className="ad-metrics">{metrics.map(([label,val,Icon])=><div className="ad-panel ad-metric" key={label}><div><span>{label}</span><Icon size={19}/></div><strong>{val}</strong></div>)}</div><div className="ad-section-head"><h2>Son siparişler</h2><span className="ad-muted">API · Son 10 kayıt</span></div><div className="ad-panel ad-table-wrap">{orders.length ? <table><thead><tr><th>Sipariş</th><th>Ödeme</th><th>Durum</th><th>Toplam</th></tr></thead><tbody>{orders.map((o,i)=><tr key={o.id??o.orderNumber??i}><td><strong className="ad-order-no">{o.orderNumber??'—'}</strong><small>{dateLabel(o.createdAt)}</small></td><td><Badge value={o.paymentStatus?.toLowerCase()??''}>{statusLabels[o.paymentStatus??'']??'—'}</Badge></td><td><Badge value={o.orderStatus?.toLowerCase()??''}>{statusLabels[o.orderStatus??'']??'—'}</Badge></td><td className="ad-nowrap">{money(o.totalAmount)}</td></tr>)}</tbody></table>:<Empty>Sunucuda henüz sipariş bulunmuyor.</Empty>}</div><p className="ad-muted">Sipariş detayları ve düzenleme ekranları henüz API'ye bağlı değildir; bu liste salt okunurdur.</p></>;
+}
