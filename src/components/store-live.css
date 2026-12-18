@@ -69,3 +69,21 @@
 .shop__grid .bouquet__img.store-image-placeholder,
 .featured-card > .store-image-placeholder,
 .product-grid > .store-image-placeholder { display: grid; }
+
+/* Store category typography: consistent chip sizes without clipping long names. */
+.shop-filters__occasions .chip {
+  min-height: 42px;
+  max-width: 100%;
+  padding: 8px 15px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shop-filters__occasions .chip:has(:checked) { font-weight: 600; }
+.occasion-grid > a > span { line-height: 1.35; overflow-wrap: anywhere; }
+@media(max-width: 767px) {
+  .shop-filters__occasions .chip { min-height: 44px; padding-inline: 12px; font-size: 13px; }
+}

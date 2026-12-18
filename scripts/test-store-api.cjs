@@ -35,7 +35,13 @@ global.fetch = async (url,opts={}) => {
   if(path==='Product/GetList')return asJson({index:0,count:1,hasNext:false,hasPrevious:false,items:[product]});
   if(path.startsWith('Product/GetBy'))return asJson(product);
   if(path==='Product/GetFeatured')return asJson([product]);
-  if(path==='Category/GetList')return asJson([{id:1,name:'Test kategori',slug:'test'}]);
+  if(path==='Category/GetList')return asJson([
+    {id:1,name:'  SAKSI   ÇİÇEKLERİ ',slug:'test',sortOrder:5},
+    {id:2,name:'DÜĞÜN-NİŞAN-AÇILIŞ ÇİÇEKLERİ',slug:'dugun-nisan-acilis',sortOrder:10},
+    {id:3,name:'orkideler',slug:'orkideler',sortOrder:11},
+    {id:4,name:'GÜLLER VE LALELER',slug:'guller-laleler',sortOrder:20},
+    {id:5,name:'Gizli',slug:'gizli',isActive:false}
+  ]);
   if(path==='Announcement/GetList')return asJson([{id:1,text:'Sunucu duyurusu'}]);
   if(path==='Campaign/GetList')return asJson([{id:2,title:'Sunucu kampanyası',placement:u.searchParams.get('Placement'),revision:7}]);
   if(path==='DeliverySetting/Get')return asJson({deliveryEnabled:true,pickupEnabled:true,minLeadMinutes:30,maxDaysAhead:14});
@@ -55,7 +61,20 @@ global.fetch = async (url,opts={}) => {
   await api.product('test-cicegi');assert.match(calls.at(-1).path,/GetBySlug\/test-cicegi/);
   await api.product('101');assert.match(calls.at(-1).path,/GetById\/101/);
   await api.featured(); assert.equal(calls.at(-1).params.get('Limit'),'4');
-  assert.equal((await api.categories())[0].slug,'test');
+  const categoryList=await api.categories();
+  assert.deepEqual(categoryList.map(c=>[c.id,c.name,c.slug,c.sortOrder]),[
+    [1,'Saksı Çiçekleri','test',5],
+    [2,'Düğün – Nişan – Açılış Çiçekleri','dugun-nisan-acilis',10],
+    [3,'Orkideler','orkideler',11],
+    [4,'Güller ve Laleler','guller-laleler',20],
+  ]);
+  const {categoryLabel}=await import('../src/lib/categoryLabel.ts');
+  for(const [raw,label] of [
+    ['İTHAL ÇİÇEKLER','İthal Çiçekler'],['vAzO aRaNjMaNlArI','Vazo Aranjmanları'],
+    ['güller,laleler / ORKİDELER','Güller, Laleler / Orkideler'],
+    ['  ÇİÇEK  &  HEDİYE  ','Çiçek & Hediye'],['ıhlamur ile İRİ GÜLLER','Ihlamur ile İri Güller']
+  ]) { assert.equal(categoryLabel(raw),label); assert.equal(categoryLabel(label),label); }
+  console.log('PASS: Turkish category typography, separators, order, IDs and slugs');
   assert.equal((await api.announcements())[0].text,'Sunucu duyurusu');
   await api.campaigns('Popup');assert.equal(calls.at(-1).params.get('Placement'),'Popup');
   assert.equal((await api.deliverySettings()).maxDaysAhead,14);

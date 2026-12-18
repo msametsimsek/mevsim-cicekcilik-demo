@@ -10,6 +10,7 @@ import type {
   QuoteMevsimOrderCommand, CreateMevsimOrderCommand, OrderDto, BankAccountSnapshotDto,
 } from './generated/models';
 import { unwrap, ApiError } from './response';
+import { categoryLabel } from '../lib/categoryLabel';
 
 export const validId = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647;
 export const money = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
@@ -44,7 +45,7 @@ export function productMin(p: StoreProduct) {
   return p.variants.length ? Math.min(...p.variants.map(v => v.price)) : undefined;
 }
 export async function categories(signal?: AbortSignal): Promise<StoreCategory[]> {
-  return list(unwrap(await categoryGetList(publicOptions(signal)))).filter(c => c.isActive !== false).map(c => { const category = named(c); if (!nonempty(c.slug)) invalid('kategori adresi'); return { ...category, slug: c.slug }; });
+  return list(unwrap(await categoryGetList(publicOptions(signal)))).filter(c => c.isActive !== false).map(c => { const category = named(c); if (!nonempty(c.slug)) invalid('kategori adresi'); return { ...category, name: categoryLabel(category.name), slug: c.slug }; });
 }
 export async function products(params: ProductGetListParams, signal?: AbortSignal) {
   const result = unwrap(await productGetList(params, publicOptions(signal)));
