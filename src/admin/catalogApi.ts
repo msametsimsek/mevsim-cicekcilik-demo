@@ -1,4 +1,5 @@
 import { safeMediaUrl } from '../api/urlSafety';
+import { optimizeImage, validateImageSelection, PHOTO_INPUT_LIMIT, IMAGE_MIME_TYPES } from '../lib/optimizeImage';
 import {
   adminProductGetList, adminProductGetById, adminProductAdd, adminProductUpdate, adminProductDelete,
   adminCategoryGetList, adminCategoryGetById, adminCategoryAdd, adminCategoryUpdate, adminCategoryDelete,
@@ -12,8 +13,8 @@ import { authorized } from '../auth/session';
 import { ApiError, describeError } from '../api/response';
 
 export const PAGE_SIZE = 20;
-export const IMAGE_LIMIT = 5 * 1024 * 1024;
-export const IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
+export const IMAGE_LIMIT = PHOTO_INPUT_LIMIT;
+export const IMAGE_TYPES = IMAGE_MIME_TYPES;
 
 // A malformed success response must not be treated as a saved record.
 export class UnconfirmedMutation extends Error {}
@@ -97,12 +98,12 @@ export function previewUrl(value?: string | null): string | undefined {
   try { return imageUrl(value ?? '') ?? undefined; } catch { return undefined; }
 }
 export function checkImage(file: File) {
-  if (!IMAGE_TYPES.split(',').includes(file.type) || file.size <= 0 || file.size > IMAGE_LIMIT)
-    throw new Error('JPG, PNG, WebP veya GIF seçin (en fazla 5 MB).');
+  validateImageSelection(file);
 }
 export async function uploadImage(file: File) {
   checkImage(file);
-  const data = await authorized(o => adminFileAdd({ File: file }, o));
+  const optimized = await optimizeImage(file);
+  const data = await authorized(o => adminFileAdd({ File: optimized }, o));
   if (!data || !recordId(data.id) || typeof data.url !== 'string' || !previewUrl(data.url))
     throw new UnconfirmedMutation('Sunucu yüklenen görselin adresini doğrulayamadı.');
   return data.url;

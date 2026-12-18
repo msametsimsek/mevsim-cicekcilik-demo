@@ -62,7 +62,7 @@ function ImageField({ value, file, setFile, setUrl, disabled }: {
       {src && failed !== src ? <img src={src} alt="Görsel önizlemesi" referrerPolicy="no-referrer" onError={() => setFailed(src)}/> : <ImageOff size={25}/>}
     </div>
     <div className="mvs-admin-catalog-image-fields">
-      <label>Görsel yükle <small className="mvs-admin-muted">JPG, PNG, WebP veya GIF · en fazla 5 MB</small>
+      <label>Görsel yükle <small className="mvs-admin-muted">JPG, PNG, WebP · en fazla 20 MB · otomatik optimize edilir; GIF · 5 MB</small>
         <input type="file" accept={IMAGE_TYPES} disabled={disabled} onChange={e => {
           const selected = e.target.files?.[0];
           e.target.value = '';
@@ -96,7 +96,7 @@ function useEditorSave<D extends CategoryDraft, C>(initial: D, toCommand: (draft
       // Validate every form field before uploading a file.
       let command = toCommand(file ? { ...draft, imageUrl: '' } : draft);
       if (file) {
-        setPhase('Görsel yükleniyor…');
+        setPhase('Görsel hazırlanıyor ve yükleniyor…');
         const url = await uploadImage(file);
         patch({ imageUrl: url } as Partial<D>);
         setFile(null);

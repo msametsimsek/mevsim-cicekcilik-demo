@@ -110,6 +110,8 @@ async function main() {
   assert.throws(() => api.productCommand({ ...d, variants: [{ ...d.variants[0], isActive: false }] }), /aktif varyant/);
   assert.throws(() => api.imageUrl('javascript:alert(1)'), /HTTP/);
   console.log('PASS: draft safety, field validation and exact decimal handling');
+  // Browser decode is mocked here; real canvas encoding is covered by browser QA.
+  global.Image = class { naturalWidth = 100; naturalHeight = 100; async decode() {} };
   const image = new File(['mock'], 'test.webp', { type: 'image/webp' });
   assert.equal(await api.uploadImage(image), 'https://statik.megriva.com/files/test-upload.webp');
   const afterUpload = calls.length;

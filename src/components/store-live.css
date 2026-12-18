@@ -43,3 +43,29 @@
 @media(max-width:767px){.shop{gap:16px}.shop-filters{padding:15px;gap:14px}.bouquet__body{grid-template-rows:2.4em minmax(2.6em,1fr) auto auto;padding:12px;gap:9px}.bouquet__name{font-size:17px}.bouquet__text{font-size:12px}.bouquet__sizes{gap:5px}.size span{min-height:36px;padding-inline:2px;font-size:clamp(11px,3vw,13px)}.bouquet__buy{align-items:stretch;padding-top:9px}.bouquet__price{font-size:19px}.bouquet__buy .btn{font-size:12px;padding-inline:8px}}
 @media(max-width:640px){.store-cart-product{gap:8px}.store-cart-product>img,.store-cart-product>.store-image-placeholder{width:44px;height:44px}.store-banner-image{display:none}.store-pagination{gap:9px}}
 @media(prefers-reduced-motion:reduce){.bouquet,.shop__grid .bouquet__img{transition:none}}
+
+/* Product photography: never crop the flower or the pot. */
+.shop__grid .bouquet__img,
+.featured-card > .store-featured-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  object-position: center;
+  background: #f5f3ee;
+}
+.featured-card:hover > img.store-featured-cover { transform: none; }
+.product-grid > .store-product-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  max-height: min(74vh, 720px);
+  object-fit: contain;
+  object-position: center;
+  background: #f5f3ee;
+  border-radius: 12px;
+}
+.shop__grid .bouquet__img.store-image-placeholder,
+.featured-card > .store-image-placeholder,
+.product-grid > .store-image-placeholder { display: grid; }

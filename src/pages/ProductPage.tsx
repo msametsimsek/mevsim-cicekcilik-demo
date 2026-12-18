@@ -12,7 +12,7 @@ function ProductDetail({ item }: { item: StoreProduct }) {
   const locked = useCartLocked();
   const variant = item.variants.find(v => v.id === chosen) ?? item.variants[0];
   return <div className="product-grid">
-    <StoreImage url={item.imageUrl} alt={item.imageAlt || item.name} className="store-product-cover"/>
+    <StoreImage url={item.imageUrl} alt={item.imageAlt || item.name} className="store-product-cover" priority/>
     <div className="product-info"><p className="eyebrow">MEVSİM ÇİÇEK KOLEKSİYONU</p><h1>{item.name}</h1>
       <p>{item.description || item.shortDescription}</p>
       {variant ? <><strong className="product-price">{format(variant.price)}</strong><fieldset className="bouquet__sizes"><legend>Ürün seçeneği</legend>

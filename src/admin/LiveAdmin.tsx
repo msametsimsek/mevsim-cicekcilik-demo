@@ -73,7 +73,7 @@ function RecordForm<T extends Identified,D,C>({ config, initial, id, onClose, on
     void write.run(async()=>{
       let command=config.command(file && config.setImage ? config.setImage(draft,'') : draft);
       if(file && config.setImage) {
-        setStage('Görsel yükleniyor…');
+        setStage('Görsel hazırlanıyor ve yükleniyor…');
         const url=await uploadImage(file);
         const next=config.setImage(draft,url);
         setDraft(next); setFile(null);
@@ -87,7 +87,7 @@ function RecordForm<T extends Identified,D,C>({ config, initial, id, onClose, on
     <div className="mvs-admin-section-head"><h3>{id===undefined?'Yeni '+config.singular.toLocaleLowerCase('tr'):config.singular+' düzenle'}</h3><button type="button" className="mvs-admin-icon" aria-label="Kapat" disabled={write.busy} onClick={onClose}><X size={18}/></button></div>
     <fieldset className="mvs-admin-form-grid mvs-admin-live-fieldset" disabled={write.busy||write.uncertain}>
       <config.Fields draft={draft} patch={patch}/>
-      {config.setImage && <div className="mvs-admin-full mvs-admin-live-file"><label>Görsel dosyası <small className="mvs-admin-muted">JPG, PNG, WebP, GIF · en fazla 5 MB</small><input type="file" accept={IMAGE_TYPES} onChange={e=>{
+      {config.setImage && <div className="mvs-admin-full mvs-admin-live-file"><label>Görsel dosyası <small className="mvs-admin-muted">JPG, PNG, WebP · en fazla 20 MB · otomatik optimize edilir; GIF · 5 MB</small><input type="file" accept={IMAGE_TYPES} onChange={e=>{
         const f=e.target.files?.[0];e.target.value='';
         if(!f)return;
         try{checkImage(f);setFile(f);setFileError('');}catch(err){setFileError(describeError(err));}
