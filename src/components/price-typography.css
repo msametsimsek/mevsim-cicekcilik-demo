@@ -1,0 +1,71 @@
+/* Mevsim — fiyat ve tutar tipografisi
+   Tasarım tokenları: ürün kartı, detay, satır, toplam. Sistem fontu; ekstra ağ isteği yok. */
+:root {
+  --mvs-price-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --mvs-price-card: 1rem;
+  --mvs-price-detail: 1.375rem;
+  --mvs-price-line: .9375rem;
+  --mvs-price-total: 1.25rem;
+  --mvs-price-receipt: 1.375rem;
+}
+
+/* Rakamlar aynı yükseklikte ve eşit karakter genişliğinde (font destekliyorsa). */
+:root :is(
+  .bouquet__price,
+  .product-price,
+  .cart-line__price,
+  .mini-cart__line > span,
+  .mini-cart__total strong,
+  .composer__lines dd,
+  .cart__lines dd,
+  .composer__total output,
+  .cart__total output,
+  .receipt-amount strong
+) {
+  font-family: var(--mvs-price-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-style: normal;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+:root .bouquet__price {
+  font-size: var(--mvs-price-card);
+  font-weight: 600;
+}
+:root .product-price {
+  font-size: var(--mvs-price-detail);
+  font-weight: 600;
+}
+:root :is(.cart-line__price, .mini-cart__line > span) {
+  font-size: var(--mvs-price-line);
+  font-weight: 600;
+}
+:root :is(.composer__lines dd, .cart__lines dd) {
+  font-size: var(--mvs-price-line);
+  font-weight: 500;
+}
+:root :is(.mini-cart__total strong, .composer__total output, .cart__total output) {
+  font-size: var(--mvs-price-total);
+  font-weight: 600;
+}
+:root .receipt-amount strong {
+  font-size: var(--mvs-price-receipt);
+  font-weight: 600;
+}
+@media (min-width: 768px) {
+  :root {
+    --mvs-price-card: 1.125rem;
+    --mvs-price-detail: 1.5rem;
+    --mvs-price-line: 1rem;
+    --mvs-price-total: 1.375rem;
+    --mvs-price-receipt: 1.5rem;
+  }
+}
+/* Dar iki sütunlu kartlarda uzun fiyatları taşırmadan göster. */
+@media (max-width: 767px) {
+  :root .bouquet__price {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

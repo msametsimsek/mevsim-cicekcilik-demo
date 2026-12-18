@@ -11,10 +11,11 @@ function ProductCard({ product }: { product: StoreProduct }) {
   const [status, setStatus] = useState('');
   const locked = useCartLocked();
   const variant = product.variants.find(v => v.id === chosen) ?? product.variants[0];
+  const displayName = product.name.toLocaleLowerCase('tr-TR').replace(/(^|\s)\p{L}/gu, letter => letter.toLocaleUpperCase('tr-TR'));
   return <li className="bouquet">
-    <Link to={productPath(product)}><StoreImage url={product.imageUrl} alt={product.imageAlt || product.name} className="bouquet__img"/></Link>
+    <Link to={productPath(product)}><StoreImage url={product.imageUrl} alt={product.imageAlt || displayName} className="bouquet__img"/></Link>
     <div className="bouquet__body">
-      <h2 className="bouquet__name"><Link to={productPath(product)}>{product.name}</Link></h2>
+      <h2 className="bouquet__name"><Link to={productPath(product)}>{displayName}</Link></h2>
       {product.shortDescription && <p className="bouquet__text">{product.shortDescription}</p>}
       {variant ? <>
         <fieldset className="bouquet__sizes"><legend className="sr-only">Ürün seçeneği {product.name}</legend>{product.variants.map(v => <label key={v.id} className="size">
