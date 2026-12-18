@@ -20,8 +20,7 @@ function leaveAdmin(event:MouseEvent<HTMLAnchorElement>){
  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
  event.preventDefault();
  void logout().catch(()=>{});
- window.location.hash='/';
- window.location.reload();
+ window.location.assign('/');
 }
 
 function AdminSidebar(){

@@ -1,0 +1,9 @@
+# Mevsim Çiçekçilik — SEO yayına alma
+1. **Nginx ayarı zorunlu.** Backend yöneticisi nginx.conf.example dosyasını mevcut site server bloğuyla birleştirmeli, `nginx -t` ile doğrulamalı ve reload yapmalı. SSL ve diğer servislere dokunulmamalı. Yeni dist ve Nginx ayarını birlikte yayına alın; aksi halde derin bağlantılarda 404 olabilir.
+2. `npm run build` sonrası dist klasörünün tamamını (iç içe blog/cicekler dizinleri dahil) yayınlayın. Sadece assets ve index.html yeterli değildir. Build internet gerektirmez.
+3. Canonical host https://corumcicekcim.com seçildi. www varsa HTTPS sertifikasıyla apex'e 301; farklı host tercihi varsa SEO origin ve Nginx yönlendirmesi birlikte değişmeli.
+4. Aşağıdaki adresleri GET ve yenileme ile test edin: /, /cicekler, /iletisim, /blog, /blog/ozel-gunlerde-cicek-secimi, mevcut bir ürün adresi, /admin/login, /admin/urunler, /sepet, /robots.txt, /sitemap.xml. Eski /#/cicekler ve /#/admin/login adresleri de çalışmalı.
+5. Canlı ana sayfa HTTP ve kaynak kodunda noindex veya global X-Robots-Tag noindex olmamalı. Admin ve sepet için noindex olmalı. Ürünler JS ile canlı API'den alınır; olmayan üründe API 404 dönerse robots noindex. Blog sayfaları statik HTML içerir.
+6. Sitemap yalnızca gerçekten oluşturulan statik sayfaları içerir. Dinamik ürünler koleksiyondaki bağlantılardan taranabilir; ürün sitemap'i için backend tarafından güncel katalogla beslenen bir endpoint ileride eklenmeli. Ürün silinince veya slug değişince uygun HTTP 404/301 sağlanması için backend veya SSR katmanı gerekir.
+7. Search Console'da domain mülkünü doğrulayın (DNS TXT), sitemap.xml gönderin. URL Denetleme ile ana sayfa, koleksiyon ve blog için canlı test ve indeksleme isteği. İndeksleme ve sıralama garanti değildir.
+8. İşletme profili adresi, telefon, kategori, çalışma saatleri ve web URL'sini doğrulayın. Schema'da yalnızca mevcut site bilgileri kullanılıyor; gerçek olmayan yıldız, yorum, çalışma saati veya aynı gün teslimat vaadi yok.

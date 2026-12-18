@@ -5,14 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-seo.mjs",
     "preview": "vite preview",
     "test:store": "node scripts/test-store-api.cjs",
     "test:privacy": "node scripts/test-privacy.cjs",
     "api:generate": "node scripts/orval-sync.mjs generate",
     "api:sync": "node scripts/orval-sync.mjs sync",
     "api:check": "node scripts/orval-sync.mjs check",
-    "api:verify": "npm run api:check && node scripts/test-auth.cjs && node scripts/test-catalog.cjs && node scripts/test-admin-api.cjs && npm run test:store && npm run test:privacy && npm run build"
+    "api:verify": "npm run api:check && node scripts/test-auth.cjs && node scripts/test-catalog.cjs && node scripts/test-admin-api.cjs && npm run test:store && npm run test:privacy && npm run build",
+    "test:seo": "node scripts/test-seo.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

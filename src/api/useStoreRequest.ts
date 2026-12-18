@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { describeError } from './response';
-type Result<T> = { key: string; data?: T; error?: string; loading: boolean };
+import { describeError, ApiError } from './response';
+type Result<T> = { key: string; data?: T; error?: string; errorStatus?: number; loading: boolean };
 /** No stale records are retained when query parameters change. */
 export function useStoreRequest<T>(key: string | null, load: (signal: AbortSignal) => Promise<T>, debounceMs = 0) {
   const requested = useRef(load);
@@ -21,7 +21,7 @@ export function useStoreRequest<T>(key: string | null, load: (signal: AbortSigna
         const data = await loadCurrent(controller.signal);
         if (alive) setResult({ key: requestKey, data, loading: false });
       } catch (error) {
-        if (alive) setResult({ key: requestKey, error: describeError(error), loading: false });
+        if (alive) setResult({ key: requestKey, error: describeError(error), errorStatus: error instanceof ApiError ? error.status : undefined, loading: false });
       } finally { clearTimeout(timeout); }
     }, debounceMs);
     return () => { alive = false; clearTimeout(timer); clearTimeout(timeout); controller.abort(); };
