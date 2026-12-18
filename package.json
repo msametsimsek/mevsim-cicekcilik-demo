@@ -8,7 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:store": "node scripts/test-store-api.cjs",
-    "test:privacy": "node scripts/test-privacy.cjs"
+    "test:privacy": "node scripts/test-privacy.cjs",
+    "api:generate": "node scripts/orval-sync.mjs generate",
+    "api:sync": "node scripts/orval-sync.mjs sync",
+    "api:check": "node scripts/orval-sync.mjs check",
+    "api:verify": "npm run api:check && node scripts/test-auth.cjs && node scripts/test-catalog.cjs && node scripts/test-admin-api.cjs && npm run test:store && npm run test:privacy && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
