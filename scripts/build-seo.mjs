@@ -4,13 +4,15 @@ import { articles } from '../src/blog/articles.ts';
 import { site } from '../src/site.ts';
 import { origin, publicPages, articleMeta, defaultImage, localBusiness } from '../src/seo/metadata.ts';
 const dist='dist', template=readFileSync(join(dist,'index.html'),'utf8');
+const criticalCss=readFileSync(new URL('./seo-first-paint.css',import.meta.url),'utf8').trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=(path,label)=>'<a href="'+esc(path)+'">'+esc(label)+'</a>';
-const nav='<nav aria-label="Ana menü">'+[['/','Ana sayfa'],['/cicekler','Çiçekler'],['/blog','Çiçek rehberi'],['/iletisim','İletişim'],['/bilgilendirme','Teslimat ve bilgilendirme']].map(([p,l])=>link(p,l)).join(' · ')+'</nav>';
-const footer='<footer><p>'+esc(site.name)+' · '+esc(site.address)+' · '+link('tel:'+site.phone.replace(/\s/g,''),site.phone)+'</p></footer>';
+const navItems=[['/','Ana sayfa'],['/cicekler','Çiçekler'],['/blog','Rehber'],['/sepet','Sepet'],['/iletisim','İletişim']];
+const header=path=>'<header class="fp-header"><div class="fp-wrap fp-header-inner"><a class="fp-brand" href="/">'+esc(site.shortName)+'<small>'+esc(site.subtitle)+'</small></a><nav class="fp-nav" aria-label="Ana menü">'+navItems.map(([p,l])=>'<a href="'+esc(p)+'"'+(path===p?' aria-current="page"':'')+'>'+esc(l)+'</a>').join('')+'</nav></div></header>';
+const footer='<footer class="fp-footer"><div class="fp-wrap"><p>'+esc(site.name)+' · '+esc(site.address)+' · '+link('tel:'+site.phone.replace(/\s/g,''),site.phone)+'</p><p>'+link('/bilgilendirme','Teslimat ve bilgilendirme')+' · '+link('/kvkk','KVKK')+' · '+link('/cerez-politikasi','Çerez politikası')+'</p></div></footer>';
 const articleLinks=articles.map(a=>'<li>'+link('/blog/'+a.slug,a.title)+'<p>'+esc(a.summary)+'</p></li>').join('');
 const intro={
- '/':'<h1>Her mevsim, her duyguya bir çiçek.</h1><p>Çorum’da çiçek siparişi için buketler, aranjmanlar ve özel gün çiçeklerini keşfedin. Mevsim Çiçekçilik 1997’den beri Çorum’da.</p><p>'+link('/cicekler','Çiçek koleksiyonunu keşfet')+'</p><h2>Mevsim Çiçek Rehberi</h2><ul>'+articleLinks+'</ul>',
+ '/':'<section class="fp-wrap fp-hero"><div class="fp-copy"><p class="fp-eyebrow">ÇORUM · '+esc(site.founded)+'’DEN BERİ</p><h1>Her mevsim,<br>her duyguya <em>bir çiçek.</em></h1><p>Doğum günlerinden yeni başlangıçlara, sevdiklerinize Çorum’da özenle hazırlanan çiçeklerle ulaşın.</p><a class="fp-button" href="/cicekler">Koleksiyonu keşfet</a></div><img src="/images/hero-960.webp" alt="Renkli çiçek buketi" width="960" height="640" fetchpriority="high"></section><section class="fp-wrap fp-section"><h2>Mevsim Çiçek Rehberi</h2><p>Çorum’da çiçek siparişi için buketler, aranjmanlar ve özel gün çiçeklerini keşfedin. Mevsim Çiçekçilik '+esc(site.founded)+'’den beri Çorum’da.</p><ul>'+articleLinks+'</ul></section>',
  '/cicekler':'<h1>Çiçekler</h1><p>Çorum’da çiçek siparişi için buketleri, saksı çiçeklerini ve aranjmanları keşfet. Renk, bütçe ve kategoriye göre filtrele.</p><p>Ürünler ve fiyatlar güncel katalog yüklendiğinde gösterilir.</p>',
  '/blog':'<h1>Çiçek rehberi</h1><p>Özel günler, çiçeklerin anlamları, hediye fikirleri ve bakım önerileri.</p><ul>'+articleLinks+'</ul>',
  '/iletisim':'<h1>Organizasyon &amp; iletişim</h1><h2>'+esc(site.name)+'</h2><p>'+esc(site.address)+'</p><p>'+link('tel:'+site.phone.replace(/\s/g,''),site.phone)+'</p><p>'+link(site.maps,'Google Haritalar')+'</p>',
@@ -27,8 +29,9 @@ function head(m, schema) {
 }
 function render(meta, content='',schema) {
  if(!template.includes('<!-- MEVSIM SEO START -->')||!template.includes('<div id="root"></div>'))throw Error('SEO HTML şablonu eşleşmiyor.');
- return template.replace(/<!-- MEVSIM SEO START -->[\s\S]*?<!-- MEVSIM SEO END -->/,head(meta,schema))
- .replace('<div id="root"></div>', '<div id="root">'+(content?'<div class="wrap page-intro">'+nav+'<main>'+content+'</main>'+footer+'</div>':'')+'</div>');
+ const firstPaint=content?'<div id="seo-first-paint">'+header(meta.path)+'<main id="icerik"'+(meta.path==='/'?'':' class="fp-wrap fp-page"')+'>'+content+'</main>'+footer+'</div>':'';
+ return template.replace(/<!-- MEVSIM SEO START -->[\s\S]*?<!-- MEVSIM SEO END -->/,()=>head(meta,schema)+(content?'\n<style id="mevsim-critical-css">'+criticalCss+'</style>':''))
+ .replace('<div id="root"></div>',()=>'<div id="root">'+firstPaint+'</div>');
 }
 const urls=[];
 for(const [path,m] of Object.entries(publicPages)){
